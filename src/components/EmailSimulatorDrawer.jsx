@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Drawer, Avatar, Button, Typography, Space, Tag, message } from 'antd';
+import { Drawer, Avatar, Button, Typography, Tag, message } from 'antd';
 import { Mail, MailOpen, Calendar, Swords, ArrowLeft, CheckCircle2, XCircle } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import api from '../utils/api';
@@ -116,10 +116,13 @@ const EmailSimulatorDrawer = ({ open, onClose }) => {
         </div>
       }
       placement="right"
-      style={{ width: 440 }}
+      size={440}
       onClose={onClose}
       open={open}
-      styles={{ body: { padding: '0px', background: '#f5f7fa', position: 'relative', overflow: 'hidden' } }}
+      styles={{
+        wrapper: { maxWidth: '100%' },
+        body: { padding: '0px', background: '#f5f7fa', position: 'relative', overflow: 'hidden' }
+      }}
     >
       {/* Confetti / Clashing Overlay Animation */}
       <AnimatePresence>
@@ -222,12 +225,12 @@ const EmailSimulatorDrawer = ({ open, onClose }) => {
                       borderLeft: '4px solid var(--primary-orange)'
                     }}
                   >
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-                      <Space>
-                        <Avatar size={24} src={ch.challengerPhoto || `https://api.dicebear.com/7.x/avataaars/svg?seed=${ch.challenger}`} />
-                        <Text strong style={{ fontSize: '14px' }}>{ch.challenger} via Duo Deals</Text>
-                      </Space>
-                      <Tag color="orange" style={{ margin: 0, borderRadius: '4px' }}>Invitation</Tag>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0, flex: 1 }}>
+                        <Avatar size={24} style={{ flexShrink: 0 }} src={ch.challengerPhoto || `https://api.dicebear.com/7.x/avataaars/svg?seed=${ch.challenger}`} />
+                        <Text strong ellipsis style={{ fontSize: '14px' }}>{ch.challenger} via Duo Deals</Text>
+                      </div>
+                      <Tag color="orange" style={{ margin: 0, borderRadius: '4px', flexShrink: 0 }}>Invitation</Tag>
                     </div>
                     <Title level={5} style={{ margin: '0 0 6px', fontSize: '14px', fontWeight: 700 }}>
                       ⚔️ Habit Duel Challenge from {ch.challenger}!

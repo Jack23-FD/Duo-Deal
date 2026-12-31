@@ -1,11 +1,11 @@
 import { useState, useRef, useEffect } from 'react';
+import dayjs from 'dayjs';
 import { Typography, Input, DatePicker, Button, Space, Avatar, message } from 'antd';
-import { Search, Plus, Trash2, Swords, CheckCircle } from 'lucide-react';
+import { Search, Plus, Trash2, Swords } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import api from '../utils/api';
 
 const { Title, Text } = Typography;
-const { RangePicker } = DatePicker;
 
 const CreateChallenge = () => {
   const [tasks, setTasks] = useState([{ name: '', time: '' }]);
@@ -15,7 +15,8 @@ const CreateChallenge = () => {
   const [selectedOpponentEmail, setSelectedOpponentEmail] = useState(null);
   const [selectedOpponentPhoto, setSelectedOpponentPhoto] = useState(null);
   const [suggestedUsers, setSuggestedUsers] = useState([]);
-  const [dateRange, setDateRange] = useState([null, null]);
+  const [startDate, setStartDate] = useState(null);
+  const [endDate, setEndDate] = useState(null);
   const [isSending, setIsSending] = useState(false);
   const searchRef = useRef(null);
 
@@ -68,9 +69,28 @@ const CreateChallenge = () => {
     setTasks(newTasks);
   };
 
+  const disablePastDates = (current) => Boolean(current && current.isBefore(dayjs().startOf('day')));
+
+  const disableEndDates = (current) => {
+    const minDate = startDate ? startDate.startOf('day') : dayjs().startOf('day');
+    return Boolean(current && current.isBefore(minDate, 'day'));
+  };
+
+  const handleStartDateChange = (date) => {
+    setStartDate(date);
+    if (date && endDate && date.isAfter(endDate, 'day')) {
+      setEndDate(null);
+    }
+  };
+
   const handleCreate = async () => {
+    const todayStart = dayjs().startOf('day');
     if (!selectedOpponent) { message.warning('Please select an opponent first.'); return; }
-    if (!dateRange[0] || !dateRange[1]) { message.warning('Please select a duration.'); return; }
+    if (!startDate) { message.warning('Please select a start date.'); return; }
+    if (startDate.isBefore(todayStart, 'day')) { message.warning('Start date cannot be in the past.'); return; }
+    if (!endDate) { message.warning('Please select an end date.'); return; }
+    if (endDate.isBefore(todayStart, 'day')) { message.warning('End date cannot be in the past.'); return; }
+    if (startDate.isAfter(endDate, 'day')) { message.warning('Start date must be before or equal to end date.'); return; }
     if (tasks.filter(t => !t.name.trim()).length > 0) { message.warning('Please fill in all task names.'); return; }
 
     setIsSending(true);
@@ -78,8 +98,8 @@ const CreateChallenge = () => {
       const res = await api.post('/duels', {
         opponentId: selectedOpponentId,
         opponentUsernameOrEmail: selectedOpponent,
-        startDate: dateRange[0].format('YYYY-MM-DD'),
-        endDate: dateRange[1].format('YYYY-MM-DD'),
+        startDate: startDate.format('YYYY-MM-DD'),
+        endDate: endDate.format('YYYY-MM-DD'),
         tasks: tasks.map(t => ({ taskName: t.name.trim(), taskTime: t.time.trim() || 'Anytime' }))
       });
 
@@ -90,7 +110,8 @@ const CreateChallenge = () => {
       setSelectedOpponentId(null);
       setSelectedOpponentEmail(null);
       setSelectedOpponentPhoto(null);
-      setDateRange([null, null]);
+      setStartDate(null);
+      setEndDate(null);
     } catch (error) {
       message.error(error.response?.data?.message || 'Failed to create challenge');
     } finally {
@@ -238,16 +259,77 @@ const CreateChallenge = () => {
         </AnimatePresence>
       </motion.div>
 
-      {/* Duration — modern-card class OK here */}
-      <motion.div variants={itemVariants} className="modern-card" style={{ padding: '20px', marginBottom: '16px' }}>
-        <Text strong style={{ fontSize: '15px', display: 'block', marginBottom: '12px', color: '#1e293b' }}>
-          <span style={{ color: 'var(--primary-orange)' }}>②</span> Duration
-        </Text>
-        <RangePicker
-          style={{ width: '100%', borderRadius: '10px', height: '44px', border: '1.5px solid #e2e8f0' }}
-          onChange={(dates) => setDateRange(dates || [null, null])}
-          value={dateRange}
-        />
+      {/* Duration — overflow visible so calendar popups align cleanly */}
+      <motion.div
+        variants={itemVariants}
+        style={{
+          background: 'white',
+          borderRadius: '24px',
+          boxShadow: '0 10px 25px rgba(0,0,0,0.05), 0 5px 10px rgba(0,0,0,0.03)',
+          border: '1px solid rgba(255,255,255,0.8)',
+          padding: '20px',
+          marginBottom: '16px',
+          overflow: 'visible',
+          position: 'relative',
+          zIndex: 50
+        }}
+      >
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+          <Text strong style={{ fontSize: '15px', color: '#1e293b' }}>
+            <span style={{ color: 'var(--primary-orange)' }}>②</span> Duration
+          </Text>
+          {startDate && endDate && (() => {
+            const days = endDate.startOf('day').diff(startDate.startOf('day'), 'day') + 1;
+            return (
+              <span style={{
+                padding: '2px 10px',
+                borderRadius: '12px',
+                background: 'rgba(255, 140, 0, 0.1)',
+                color: 'var(--primary-orange)',
+                fontSize: '12px',
+                fontWeight: 700
+              }}>
+                {days} {days === 1 ? 'day' : 'days'}
+              </span>
+            );
+          })()}
+        </div>
+        <div style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
+          gap: '12px'
+        }}>
+          <div style={{ position: 'relative' }}>
+            <Text style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: '#64748b', marginBottom: '6px', letterSpacing: '0.4px' }}>
+              START DATE
+            </Text>
+            <DatePicker
+              value={startDate}
+              onChange={handleStartDateChange}
+              disabledDate={disablePastDates}
+              placeholder="Select start date"
+              format="DD MMM YYYY"
+              placement="bottomLeft"
+              getPopupContainer={(trigger) => trigger.parentElement}
+              style={{ width: '100%', borderRadius: '10px', height: '44px', border: '1.5px solid #e2e8f0' }}
+            />
+          </div>
+          <div style={{ position: 'relative' }}>
+            <Text style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: '#64748b', marginBottom: '6px', letterSpacing: '0.4px' }}>
+              END DATE
+            </Text>
+            <DatePicker
+              value={endDate}
+              onChange={(date) => setEndDate(date)}
+              disabledDate={disableEndDates}
+              placeholder="Select end date"
+              format="DD MMM YYYY"
+              placement="bottomRight"
+              getPopupContainer={(trigger) => trigger.parentElement}
+              style={{ width: '100%', borderRadius: '10px', height: '44px', border: '1.5px solid #e2e8f0' }}
+            />
+          </div>
+        </div>
       </motion.div>
 
       {/* Daily Tasks */}

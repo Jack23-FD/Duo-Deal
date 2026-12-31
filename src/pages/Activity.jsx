@@ -202,9 +202,16 @@ const Activity = () => {
   const pct = total === 0 ? 0 : Math.round((done / total) * 100);
 
   const shiftDate = (days) => {
-    setSelectedDate(d => d.add(days, 'day'));
+    setSelectedDate(d => {
+      const next = d.add(days, 'day');
+      if (next.isBefore(dayjs(), 'day')) {
+        setAdding(false);
+      }
+      return next;
+    });
   };
   const isToday = selectedDate.isSame(dayjs(), 'day');
+  const isPastDate = selectedDate.isBefore(dayjs(), 'day');
 
   const toggleSoloTask = useCallback(async (taskId) => {
     try {
@@ -228,6 +235,10 @@ const Activity = () => {
   }, [dateKey]);
 
   const addSoloTask = async () => {
+    if (isPastDate) {
+      messageApi.warning('Cannot assign tasks for past dates.');
+      return;
+    }
     if (!newTitle.trim()) return;
     const formattedTime = newTime.trim() || 'Anytime';
     try {
@@ -281,7 +292,7 @@ const Activity = () => {
     : selectedDate.format('ddd, DD MMM YYYY');
 
   return (
-    <div className="page-container" style={{ background: '#fafafa', minHeight: '100vh' }}>
+    <div className="page-container" style={{ background: '#fafafa', minHeight: '100%' }}>
       {contextHolder}
 
       {/* ── Header ── */}
@@ -312,7 +323,14 @@ const Activity = () => {
           <p style={{ margin: 0, fontSize: 18, fontWeight: 700, color: 'var(--text-dark)' }}>{dateLabel}</p>
           <DatePicker
             value={selectedDate}
-            onChange={(d) => { if (d) { setSelectedDate(d); } }}
+            onChange={(d) => {
+              if (d) {
+                setSelectedDate(d);
+                if (d.isBefore(dayjs(), 'day')) {
+                  setAdding(false);
+                }
+              }
+            }}
             format="DD MMM YYYY"
             allowClear={false}
             style={{
@@ -397,13 +415,15 @@ const Activity = () => {
               {soloTotal === 0 ? 'No personal habits' : `${soloTotal} habit${soloTotal > 1 ? 's' : ''} planned`}
             </p>
           </div>
-          <button onClick={() => setAdding(a => !a)} style={addBtn}>
-            {adding ? <X size={18} /> : <Plus size={18} />}
-          </button>
+          {!isPastDate && (
+            <button onClick={() => setAdding(a => !a)} style={addBtn}>
+              {adding ? <X size={18} /> : <Plus size={18} />}
+            </button>
+          )}
         </div>
 
         {/* Add Task Form */}
-        {adding && (
+        {adding && !isPastDate && (
           <div style={{ overflow: 'hidden', marginBottom: 14 }}>
             <div style={{
               background: '#fafafa', borderRadius: 16,
@@ -431,15 +451,19 @@ const Activity = () => {
         )}
 
         {/* Habits List */}
-        {soloTasks.length === 0 && !adding ? (
+        {soloTasks.length === 0 && (!adding || isPastDate) ? (
           <div style={{ textAlign: 'center', padding: '24px 0' }}>
-            <p style={{ margin: 0, color: 'var(--text-gray)', fontSize: 14 }}>No personal habits set for today</p>
-            <button
-              onClick={() => setAdding(true)}
-              style={{ ...saveSmallBtn, marginTop: 12, padding: '8px 20px' }}
-            >
-              + Add Habit
-            </button>
+            <p style={{ margin: 0, color: 'var(--text-gray)', fontSize: 14 }}>
+              {isPastDate ? 'No personal habits recorded for this date' : 'No personal habits set for today'}
+            </p>
+            {!isPastDate && (
+              <button
+                onClick={() => setAdding(true)}
+                style={{ ...saveSmallBtn, marginTop: 12, padding: '8px 20px' }}
+              >
+                + Add Habit
+              </button>
+            )}
           </div>
         ) : (
           soloTasks.map(task => (

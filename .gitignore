@@ -5,3 +5,5 @@ backend/target/
 backend/target/ 
 backend/.idea/ 
 dist/ 
+backend/src/main/resources/application-local.properties
+

@@ -70,7 +70,7 @@ const MainLayout = () => {
   return (
     <div className="layout-wrapper" style={{ 
       position: 'relative',
-      height: '100vh',
+      height: 'var(--app-full-height)',
       display: 'flex',
       flexDirection: 'column',
       overflow: 'hidden'

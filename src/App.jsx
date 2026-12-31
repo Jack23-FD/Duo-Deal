@@ -9,8 +9,11 @@ function App() {
       theme={{
         token: {
           colorPrimary: '#ff8c00',
+          colorInfo: '#007bff',
+          colorBgBase: '#ffffff',
+          colorBgLayout: '#f8f9fa',
           borderRadius: 8,
-          fontFamily: "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif",
+          fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif",
         },
       }}
     >

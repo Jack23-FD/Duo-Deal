@@ -19,10 +19,11 @@ public class EmailService {
 
     private final JavaMailSender mailSender;
 
-    @Value("${server.port:8080}")
-    private String serverPort;
+    @Value("${app.backend.url:http://localhost:8080}")
+    private String backendUrl;
 
     public void sendDuelInvitation(String recipientEmail, Duel duel, List<DuelTask> tasks) {
+        String baseBackendUrl = backendUrl.replaceAll("/+$", "");
         String challengerName = duel.getChallenger().getUsername();
         String challengerAvatar = duel.getChallenger().getProfilePhotoUrl() != null 
                 ? duel.getChallenger().getProfilePhotoUrl() 
@@ -52,8 +53,8 @@ public class EmailService {
             tasksHtml.append("</ul>");
 
             // Base URLs for Option A Accept/Reject
-            String acceptUrl = "http://localhost:" + serverPort + "/api/duels/" + duel.getId() + "/accept";
-            String rejectUrl = "http://localhost:" + serverPort + "/api/duels/" + duel.getId() + "/reject";
+            String acceptUrl = baseBackendUrl + "/api/duels/" + duel.getId() + "/accept";
+            String rejectUrl = baseBackendUrl + "/api/duels/" + duel.getId() + "/reject";
 
             String htmlContent = """
                 <!DOCTYPE html>
@@ -133,8 +134,8 @@ public class EmailService {
             
         } catch (Exception e) {
             log.error("Failed to send duel invitation email to {}. Error: {}", recipientEmail, e.getMessage());
-            log.info("Accept link: {}", "http://localhost:" + serverPort + "/api/duels/" + duel.getId() + "/accept");
-            log.info("Reject link: {}", "http://localhost:" + serverPort + "/api/duels/" + duel.getId() + "/reject");
+            log.info("Accept link: {}", baseBackendUrl + "/api/duels/" + duel.getId() + "/accept");
+            log.info("Reject link: {}", baseBackendUrl + "/api/duels/" + duel.getId() + "/reject");
         }
     }
 }

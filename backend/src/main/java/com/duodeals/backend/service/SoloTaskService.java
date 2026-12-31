@@ -22,6 +22,10 @@ public class SoloTaskService {
 
     @Transactional
     public SoloTaskResponse createSoloTask(SoloTaskRequest request, User user) {
+        if (request.getTaskDate().isBefore(LocalDate.now())) {
+            throw new BadRequestException("Cannot assign a task for a past date");
+        }
+
         SoloTask soloTask = SoloTask.builder()
                 .user(user)
                 .taskName(request.getTaskName())
@@ -37,7 +41,7 @@ public class SoloTaskService {
     @Transactional
     public List<SoloTaskResponse> getTasksByDate(Long userId, LocalDate date) {
         List<SoloTask> tasks = soloTaskRepository.findByUserIdAndTaskDate(userId, date);
-        if (tasks.isEmpty()) {
+        if (tasks.isEmpty() && !date.isBefore(LocalDate.now())) {
             List<LocalDate> recentDates = soloTaskRepository.findRecentTaskDates(userId, date);
             if (!recentDates.isEmpty()) {
                 LocalDate mostRecentDate = recentDates.get(0);

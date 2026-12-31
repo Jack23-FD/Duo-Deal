@@ -180,7 +180,7 @@ const Challenges = () => {
   };
 
   return (
-    <div className="deals-page-container" style={{ background: 'linear-gradient(135deg, #f8fafc 0%, #ffffff 100%)', minHeight: '100vh', paddingBottom: '40px' }}>
+    <div className="deals-page-container" style={{ background: 'linear-gradient(135deg, #f8fafc 0%, #ffffff 100%)', minHeight: '100%', paddingBottom: '40px' }}>
       
       <div className="page-content" style={{ padding: '0 8px' }}>
         

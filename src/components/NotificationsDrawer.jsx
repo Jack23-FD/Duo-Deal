@@ -66,8 +66,9 @@ const NotificationsDrawer = ({ open, onClose, onRefreshCount }) => {
       placement="right"
       onClose={onClose}
       open={open}
-      width={360}
+      size={360}
       styles={{
+        wrapper: { maxWidth: '100%' },
         header: { borderBottom: '1px solid #f1f5f9', padding: '16px' },
         body: { padding: '16px', background: '#f8fafc' }
       }}

@@ -57,7 +57,7 @@ const Register = () => {
 
   return (
     <div className="register-container" style={{ 
-      minHeight: '100vh', 
+      minHeight: 'var(--app-full-height)', 
       display: 'flex', 
       flexDirection: 'column', 
       justifyContent: 'center',

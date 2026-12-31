@@ -1,5 +1,5 @@
 @import './variables.css';
-@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
 
 * {
   margin: 0;
@@ -9,18 +9,19 @@
 }
 
 body {
-  font-family: 'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  zoom: var(--app-zoom);
+  font-family: var(--font-family);
   background: linear-gradient(135deg, #fdfcfb 0%, #e2d1c3 100%);
   color: var(--text-dark);
   line-height: 1.5;
   overflow-x: hidden;
-  min-height: 100vh;
+  min-height: var(--app-full-height);
 }
 
 #root {
   max-width: 500px;
   margin: 0 auto;
-  min-height: 100vh;
+  min-height: var(--app-full-height);
   background-color: var(--bg-white);
   box-shadow: 0 0 20px rgba(0, 0, 0, 0.05);
   position: relative;

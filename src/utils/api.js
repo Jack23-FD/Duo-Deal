@@ -1,7 +1,8 @@
 import axios from 'axios';
 import { message } from 'antd';
 
-const API_BASE_URL = 'https://duo-deals.onrender.com/api';
+const rawApiBase = (import.meta.env.VITE_API_URL || 'https://duo-deals.onrender.com').trim().replace(/\/+$/, '');
+const API_BASE_URL = rawApiBase.endsWith('/api') ? rawApiBase : `${rawApiBase}/api`;
 
 const api = axios.create({
   baseURL: API_BASE_URL,

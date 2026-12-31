@@ -50,6 +50,13 @@ public class DuelService {
             throw new BadRequestException("You cannot challenge yourself");
         }
 
+        LocalDate today = LocalDate.now();
+        if (request.getStartDate().isBefore(today)) {
+            throw new BadRequestException("Start date cannot be in the past");
+        }
+        if (request.getEndDate().isBefore(today)) {
+            throw new BadRequestException("End date cannot be in the past");
+        }
         if (request.getStartDate().isAfter(request.getEndDate())) {
             throw new BadRequestException("Start date must be before end date");
         }
