@@ -9,8 +9,14 @@
   "icons": [
     {
       "src": "/favicon.webp",
-      "sizes": "192x192",
+      "sizes": "256x256",
       "type": "image/webp"
+    },
+    {
+      "src": "/logo.webp",
+      "sizes": "512x512",
+      "type": "image/webp",
+      "purpose": "any maskable"
     }
   ]
 }
