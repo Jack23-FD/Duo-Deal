@@ -14,6 +14,8 @@ public class CreateDuelRequest {
     
     private Long opponentId;
 
+    private String dealName;
+
     @NotNull(message = "Start date is required")
     private LocalDate startDate;
 

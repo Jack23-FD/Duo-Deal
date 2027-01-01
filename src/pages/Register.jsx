@@ -62,7 +62,7 @@ const Register = () => {
       flexDirection: 'column', 
       justifyContent: 'center',
       padding: '24px',
-      background: 'radial-gradient(circle at top right, rgba(255, 140, 0, 0.05), transparent 400px), radial-gradient(circle at bottom left, rgba(0, 123, 255, 0.05), transparent 400px)'
+      background: 'var(--bg-gray)'
     }}>
       <motion.div
         initial="hidden"
@@ -70,26 +70,32 @@ const Register = () => {
         variants={containerVariants}
         style={{ width: '100%', maxWidth: '400px', margin: '0 auto' }}
       >
-        <div style={{ position: 'absolute', top: '24px', left: '24px' }} onClick={() => navigate('/login')}>
-          <motion.div whileHover={{ scale: 1.1 }} whileTap={{ scale: 0.9 }}>
-            <ArrowLeft size={24} color="var(--text-dark)" style={{ cursor: 'pointer' }} />
-          </motion.div>
-        </div>
+        <button
+          type="button"
+          className="neu-icon-btn"
+          onClick={() => navigate('/login')}
+          aria-label="Back to login"
+          style={{ position: 'absolute', top: '24px', left: '24px' }}
+        >
+          <ArrowLeft size={20} color="var(--text-dark)" />
+        </button>
 
         <div style={{ textAlign: 'center', marginBottom: '32px' }}>
           <motion.div variants={itemVariants}>
-            <h1 className="gradient-text" style={{ 
+            <h1 style={{ 
               fontSize: '36px', 
+              fontWeight: 800,
               marginBottom: '8px', 
               letterSpacing: '-1px',
-              filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.05))'
+              color: 'var(--text-dark)'
             }}>
-              Join Duo Deals
+              Join <span style={{ color: 'var(--primary-orange)' }}>Duo</span>{' '}
+              <span style={{ color: 'var(--secondary-blue)' }}>Deals</span>
             </h1>
           </motion.div>
           <motion.div variants={itemVariants}>
             <Text style={{ 
-              fontSize: '16px', 
+              fontSize: 'var(--font-size-description)', 
               color: 'var(--text-gray)', 
               fontWeight: 400,
               display: 'block'
@@ -185,17 +191,11 @@ const Register = () => {
             </Form>
 
             <div style={{ textAlign: 'center', marginTop: '16px' }}>
-              <Text style={{ fontSize: '14px', color: 'var(--text-gray)' }}>
-                Already have an account? <Text strong type="link" onClick={() => navigate('/login')} style={{ color: 'var(--primary-orange)', cursor: 'pointer' }}>Log In</Text>
+              <Text style={{ fontSize: 'var(--font-size-description)', color: 'var(--text-gray)' }}>
+                Already have an account? <Text strong type="link" onClick={() => navigate('/login')} style={{ color: 'var(--primary-orange)', cursor: 'pointer', fontSize: 'var(--font-size-description)' }}>Log In</Text>
               </Text>
             </div>
           </div>
-        </motion.div>
-
-        <motion.div variants={itemVariants} style={{ textAlign: 'center', padding: '0 24px' }}>
-          <Text style={{ fontSize: '12px', color: '#bfbfbf' }}>
-            By signing up, you agree to our <Text strong style={{ fontSize: '11px', color: '#8c8c8c', cursor: 'pointer' }} onClick={() => message.info('Terms of Service: Play fair, build real habits, and encourage your battle partner!')}>Terms of Service</Text> and <Text strong style={{ fontSize: '11px', color: '#8c8c8c', cursor: 'pointer' }} onClick={() => message.info('Privacy Policy: Your habit data is securely paired only with your designated battle opponent.')}>Privacy Policy</Text>.
-          </Text>
         </motion.div>
       </motion.div>
     </div>

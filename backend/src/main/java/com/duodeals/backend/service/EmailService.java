@@ -108,7 +108,7 @@ public class EmailService {
                         
                         <!-- Footer -->
                         <div style="background: #f8fafc; padding: 16px; text-align: center; border-top: 1px solid #e2e8f0;">
-                            <span style="font-size: 11px; color: #94a3b8;">Powered by modern habit-pairing tech. Duo Deals.</span>
+                            <span style="font-size: 11px; color: #94a3b8;">Duo Deals</span>
                         </div>
                     </div>
                 </body>

@@ -1,19 +1,31 @@
 import { useState, useRef, useEffect } from 'react';
 import dayjs from 'dayjs';
 import { Typography, Input, DatePicker, Button, Space, Avatar, message } from 'antd';
-import { Search, Plus, Trash2, Swords } from 'lucide-react';
+import { Search, Plus, Trash2, Swords, X } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useLocation } from 'react-router-dom';
 import api from '../utils/api';
+import ClockTimePicker from '../components/ClockTimePicker';
 
 const { Title, Text } = Typography;
 
 const CreateChallenge = () => {
+  const location = useLocation();
+  const initialMode = new URLSearchParams(location.search).get('mode') === 'solo' ? 'solo' : 'duo';
+  const [createMode, setCreateMode] = useState(initialMode);
+  const [soloTitle, setSoloTitle] = useState('');
+  const [soloTime, setSoloTime] = useState('');
+  const [soloDate, setSoloDate] = useState(dayjs());
+  const [soloSubmitting, setSoloSubmitting] = useState(false);
+
+  const [dealName, setDealName] = useState('');
   const [tasks, setTasks] = useState([{ name: '', time: '' }]);
   const [opponent, setOpponent] = useState('');
   const [selectedOpponent, setSelectedOpponent] = useState(null);
   const [selectedOpponentId, setSelectedOpponentId] = useState(null);
   const [selectedOpponentEmail, setSelectedOpponentEmail] = useState(null);
   const [selectedOpponentPhoto, setSelectedOpponentPhoto] = useState(null);
+  const [selectedOpponentBio, setSelectedOpponentBio] = useState('');
   const [suggestedUsers, setSuggestedUsers] = useState([]);
   const [startDate, setStartDate] = useState(null);
   const [endDate, setEndDate] = useState(null);
@@ -37,6 +49,7 @@ const CreateChallenge = () => {
     setSelectedOpponentId(null);
     setSelectedOpponentEmail(null);
     setSelectedOpponentPhoto(null);
+    setSelectedOpponentBio('');
     if (val.trim().length < 3) { setSuggestedUsers([]); return; }
     try {
       const res = await api.get('/users/search', { params: { username: val.trim() } });
@@ -53,6 +66,7 @@ const CreateChallenge = () => {
     setSelectedOpponentId(user.id);
     setSelectedOpponentEmail(user.email);
     setSelectedOpponentPhoto(user.profilePhotoUrl);
+    setSelectedOpponentBio(user.bio || '');
     setSuggestedUsers([]);
   };
 
@@ -85,6 +99,7 @@ const CreateChallenge = () => {
 
   const handleCreate = async () => {
     const todayStart = dayjs().startOf('day');
+    if (!dealName.trim()) { message.warning('Please enter a deal name.'); return; }
     if (!selectedOpponent) { message.warning('Please select an opponent first.'); return; }
     if (!startDate) { message.warning('Please select a start date.'); return; }
     if (startDate.isBefore(todayStart, 'day')) { message.warning('Start date cannot be in the past.'); return; }
@@ -96,6 +111,7 @@ const CreateChallenge = () => {
     setIsSending(true);
     try {
       const res = await api.post('/duels', {
+        dealName: dealName.trim(),
         opponentId: selectedOpponentId,
         opponentUsernameOrEmail: selectedOpponent,
         startDate: startDate.format('YYYY-MM-DD'),
@@ -104,18 +120,48 @@ const CreateChallenge = () => {
       });
 
       message.success('Challenge Sent! 🎯 Email delivered to opponent.');
+      setDealName('');
       setTasks([{ name: '', time: '' }]);
       setOpponent('');
       setSelectedOpponent(null);
       setSelectedOpponentId(null);
       setSelectedOpponentEmail(null);
       setSelectedOpponentPhoto(null);
+      setSelectedOpponentBio('');
       setStartDate(null);
       setEndDate(null);
     } catch (error) {
       message.error(error.response?.data?.message || 'Failed to create challenge');
     } finally {
       setIsSending(false);
+    }
+  };
+
+  const handleCreateSoloHabit = async () => {
+    if (!soloTitle.trim()) {
+      message.warning('Please enter a habit title.');
+      return;
+    }
+    if (!soloDate || soloDate.isBefore(dayjs(), 'day')) {
+      message.warning('Cannot assign tasks for past dates.');
+      return;
+    }
+    setSoloSubmitting(true);
+    try {
+      await api.post('/solo-tasks', {
+        taskName: soloTitle.trim(),
+        taskTime: soloTime.trim() || 'Anytime',
+        taskDate: soloDate.format('YYYY-MM-DD'),
+      });
+      message.success('Solo habit added!');
+      setSoloTitle('');
+      setSoloTime('');
+      window.dispatchEvent(new Event('activity_saved'));
+    } catch (err) {
+      console.error('Failed to add solo task:', err);
+      message.error(err.response?.data?.message || 'Failed to add solo habit');
+    } finally {
+      setSoloSubmitting(false);
     }
   };
 
@@ -134,31 +180,219 @@ const CreateChallenge = () => {
       animate="visible"
       variants={containerVariants}
       className="page-container"
-      style={{ background: '#fafafa', paddingBottom: '100px' }}
+      style={{ background: 'var(--bg-gray)', paddingBottom: '100px' }}
     >
+      {/* Mode Switcher: Solo Deal | Duo Deal */}
+      <motion.div
+        variants={itemVariants}
+        style={{
+          display: 'grid',
+          gridTemplateColumns: '1fr 1fr',
+          gap: '10px',
+          padding: '6px',
+          marginBottom: '20px',
+          borderRadius: 'var(--radius-lg)',
+          background: 'var(--neu-surface)',
+          border: 'var(--neu-border)',
+          boxShadow: 'var(--neu-shadow-sm)',
+        }}
+      >
+        {[
+          { key: 'solo', label: 'Solo Deal' },
+          { key: 'duo', label: 'Duo Deal' },
+        ].map((tab) => {
+          const active = createMode === tab.key;
+          return (
+            <button
+              key={tab.key}
+              type="button"
+              onClick={() => setCreateMode(tab.key)}
+              style={{
+                position: 'relative',
+                height: '42px',
+                borderRadius: 'var(--radius-md)',
+                border: 'none',
+                outline: 'none',
+                cursor: 'pointer',
+                fontFamily: 'var(--font-family)',
+                fontSize: '15px',
+                fontWeight: 700,
+                background: 'transparent',
+                color: active ? '#ffffff' : 'var(--text-gray)',
+                transition: 'color 0.2s ease',
+              }}
+            >
+              {active && (
+                <motion.div
+                  layoutId="create-mode-pill"
+                  transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                  style={{
+                    position: 'absolute',
+                    inset: 0,
+                    borderRadius: 'var(--radius-md)',
+                    background: 'var(--gradient-orange)',
+                    boxShadow: 'var(--neu-shadow-orange)',
+                    zIndex: 0,
+                  }}
+                />
+              )}
+              <span style={{ position: 'relative', zIndex: 1 }}>{tab.label}</span>
+            </button>
+          );
+        })}
+      </motion.div>
+
+      {createMode === 'solo' ? (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+          {/* Habit Title */}
+          <motion.div
+            variants={itemVariants}
+            style={{
+              background: 'var(--neu-surface)',
+              borderRadius: 'var(--radius-lg)',
+              boxShadow: 'var(--neu-shadow)',
+              border: 'var(--neu-border)',
+              padding: '20px',
+            }}
+          >
+            <Text strong style={{ fontSize: '15px', display: 'block', marginBottom: '12px', color: '#1e293b' }}>
+              Habit Title
+            </Text>
+            <Input
+              value={soloTitle}
+              onChange={(e) => setSoloTitle(e.target.value)}
+              onPressEnter={handleCreateSoloHabit}
+              placeholder="e.g., Morning Run 5km"
+              style={{
+                borderRadius: '14px',
+                padding: '10px 14px',
+                background: '#f8fafc',
+                border: '1px solid rgba(203, 213, 225, 0.5)',
+                boxShadow: 'var(--neu-inset)',
+                fontSize: '14px',
+                fontWeight: 500,
+              }}
+            />
+          </motion.div>
+
+          {/* Time (Optional) */}
+          <motion.div
+            variants={itemVariants}
+            style={{
+              background: 'var(--neu-surface)',
+              borderRadius: 'var(--radius-lg)',
+              boxShadow: 'var(--neu-shadow)',
+              border: 'var(--neu-border)',
+              padding: '20px',
+            }}
+          >
+            <Text strong style={{ fontSize: '15px', display: 'block', marginBottom: '12px', color: '#1e293b' }}>
+              Time (Optional)
+            </Text>
+            <ClockTimePicker
+              value={soloTime}
+              onChange={setSoloTime}
+              placeholder="Select time (optional)"
+            />
+          </motion.div>
+
+          {/* Date */}
+          <motion.div
+            variants={itemVariants}
+            style={{
+              background: 'var(--neu-surface)',
+              borderRadius: 'var(--radius-lg)',
+              boxShadow: 'var(--neu-shadow)',
+              border: 'var(--neu-border)',
+              padding: '20px',
+            }}
+          >
+            <Text strong style={{ fontSize: '15px', display: 'block', marginBottom: '12px', color: '#1e293b' }}>
+              Date
+            </Text>
+            <DatePicker
+              value={soloDate}
+              onChange={(d) => d && setSoloDate(d)}
+              disabledDate={disablePastDates}
+              format="DD MMM YYYY"
+              allowClear={false}
+              inputReadOnly
+              style={{ width: '100%', height: '46px' }}
+            />
+          </motion.div>
+
+          {/* Add Solo Habit Button */}
+          <motion.div variants={itemVariants}>
+            <Button
+              type="primary"
+              block
+              loading={soloSubmitting}
+              onClick={handleCreateSoloHabit}
+              icon={<Plus size={18} />}
+              style={{ height: '52px', fontSize: '16px', fontWeight: 700, borderRadius: '12px' }}
+            >
+              Add Solo Habit
+            </Button>
+          </motion.div>
+        </div>
+      ) : (
+        <>
       {/* Header */}
       <motion.div variants={itemVariants} style={{ marginBottom: '28px' }}>
         <div style={{
-          display: 'flex', alignItems: 'center', gap: '12px',
-          background: 'linear-gradient(135deg, #ff8c00, #007bff)',
+          display: 'flex', alignItems: 'center', gap: '14px',
+          background: 'var(--gradient-blue)',
           borderRadius: '16px', padding: '20px', color: 'white',
-          boxShadow: '0 8px 24px rgba(255,140,0,0.15)'
+          boxShadow: '0 8px 24px rgba(0, 123, 255, 0.25)'
         }}>
-          <Swords size={32} />
+          <Swords size={42} style={{ flexShrink: 0 }} />
           <div>
-            <Title level={4} style={{ color: 'white', margin: 0, fontWeight: 800 }}>New Duel ⚔️</Title>
-            <Text style={{ color: 'rgba(255,255,255,0.85)', fontSize: '13px' }}>Challenge a friend to a habit battle</Text>
+            <Title level={4} style={{ color: 'white', margin: 0, fontWeight: 800 }}>New Duel</Title>
+            <Text style={{ color: 'rgba(255,255,255,0.85)', fontSize: 'var(--font-size-description)' }}>Challenge a friend to a habit battle</Text>
           </div>
         </div>
+      </motion.div>
+
+      {/* Deal Name */}
+      <motion.div
+        variants={itemVariants}
+        style={{
+          background: 'var(--neu-surface)',
+          borderRadius: 'var(--radius-lg)',
+          boxShadow: 'var(--neu-shadow)',
+          border: 'var(--neu-border)',
+          padding: '20px',
+          marginBottom: '24px',
+        }}
+      >
+        <Text strong style={{ fontSize: '15px', display: 'block', marginBottom: '12px', color: '#1e293b' }}>
+          Deal Name
+        </Text>
+        <Input
+          placeholder="e.g. 30-Day Fitness Sprint"
+          value={dealName}
+          onChange={(e) => setDealName(e.target.value)}
+          maxLength={80}
+          style={{
+            borderRadius: '14px',
+            padding: '10px 14px',
+            background: '#f8fafc',
+            border: '1px solid rgba(203, 213, 225, 0.5)',
+            boxShadow: 'var(--neu-inset)',
+            fontSize: '14px',
+            fontWeight: 500,
+          }}
+        />
       </motion.div>
 
       {/* Find Opponent — NO modern-card class, overflow visible */}
       <motion.div
         variants={itemVariants}
         style={{
-          background: 'white',
-          borderRadius: '16px',
-          boxShadow: '0 2px 12px rgba(0,0,0,0.08)',
+          background: 'var(--neu-surface)',
+          borderRadius: 'var(--radius-lg)',
+          boxShadow: 'var(--neu-shadow)',
+          border: 'var(--neu-border)',
           padding: '20px',
           marginBottom: '16px',
           overflow: 'visible',  /* CRITICAL — allows dropdown to float */
@@ -167,7 +401,7 @@ const CreateChallenge = () => {
         }}
       >
         <Text strong style={{ fontSize: '15px', display: 'block', marginBottom: '12px', color: '#1e293b' }}>
-          <span style={{ color: 'var(--primary-orange)' }}>①</span> Find Opponent
+          Find Opponent
         </Text>
 
         {/* Search wrapper — relative so dropdown anchors here */}
@@ -232,8 +466,10 @@ const CreateChallenge = () => {
               exit={{ opacity: 0, scale: 0.9 }}
               style={{
                 display: 'flex', alignItems: 'center', gap: '12px', marginTop: '12px',
-                background: 'linear-gradient(90deg, #fff7ed, #eff6ff)',
-                border: '1.5px solid #ffedd5', borderRadius: '12px', padding: '12px 16px'
+                background: 'var(--neu-surface)',
+                border: 'var(--neu-border)',
+                boxShadow: 'var(--neu-shadow-sm)',
+                borderRadius: '16px', padding: '12px 16px'
               }}
             >
               <Avatar
@@ -242,18 +478,30 @@ const CreateChallenge = () => {
               />
               <div style={{ flex: 1 }}>
                 <Text strong style={{ display: 'block' }}>{selectedOpponent}</Text>
-                <Text type="secondary" style={{ fontSize: '12px' }}>Ready to battle! ⚔️</Text>
+                <Text type="secondary" style={{ fontSize: '12px' }}>{selectedOpponentBio || 'No bio yet'}</Text>
               </div>
-              <span style={{ fontSize: '10px', background: '#f97316', color: 'white', padding: '2px 8px', borderRadius: '10px', fontWeight: 800 }}>
+              <span style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                lineHeight: 1,
+                fontSize: '10px',
+                background: '#f97316',
+                color: 'white',
+                padding: '5px 10px 3px',
+                borderRadius: '10px',
+                fontWeight: 800,
+              }}>
                 OPPONENT
               </span>
-              <Button
-                type="text" danger size="small"
-                onClick={() => { setOpponent(''); setSelectedOpponent(null); setSelectedOpponentId(null); setSelectedOpponentPhoto(null); }}
-                style={{ borderRadius: '50%', width: 28, height: 28, padding: 0, background: '#fee2e2' }}
+              <button
+                type="button"
+                className="neu-icon-btn"
+                aria-label="Clear selected opponent"
+                onClick={() => { setOpponent(''); setSelectedOpponent(null); setSelectedOpponentId(null); setSelectedOpponentPhoto(null); setSelectedOpponentBio(''); }}
               >
-                ✕
-              </Button>
+                <X size={16} color="var(--text-dark)" />
+              </button>
             </motion.div>
           )}
         </AnimatePresence>
@@ -263,10 +511,10 @@ const CreateChallenge = () => {
       <motion.div
         variants={itemVariants}
         style={{
-          background: 'white',
-          borderRadius: '24px',
-          boxShadow: '0 10px 25px rgba(0,0,0,0.05), 0 5px 10px rgba(0,0,0,0.03)',
-          border: '1px solid rgba(255,255,255,0.8)',
+          background: 'var(--neu-surface)',
+          borderRadius: 'var(--radius-lg)',
+          boxShadow: 'var(--neu-shadow)',
+          border: 'var(--neu-border)',
           padding: '20px',
           marginBottom: '16px',
           overflow: 'visible',
@@ -276,7 +524,7 @@ const CreateChallenge = () => {
       >
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
           <Text strong style={{ fontSize: '15px', color: '#1e293b' }}>
-            <span style={{ color: 'var(--primary-orange)' }}>②</span> Duration
+            Duration
           </Text>
           {startDate && endDate && (() => {
             const days = endDate.startOf('day').diff(startDate.startOf('day'), 'day') + 1;
@@ -310,7 +558,6 @@ const CreateChallenge = () => {
               placeholder="Select start date"
               format="DD MMM YYYY"
               placement="bottomLeft"
-              getPopupContainer={(trigger) => trigger.parentElement}
               style={{ width: '100%', borderRadius: '10px', height: '44px', border: '1.5px solid #e2e8f0' }}
             />
           </div>
@@ -325,7 +572,6 @@ const CreateChallenge = () => {
               placeholder="Select end date"
               format="DD MMM YYYY"
               placement="bottomRight"
-              getPopupContainer={(trigger) => trigger.parentElement}
               style={{ width: '100%', borderRadius: '10px', height: '44px', border: '1.5px solid #e2e8f0' }}
             />
           </div>
@@ -336,7 +582,7 @@ const CreateChallenge = () => {
       <motion.div variants={itemVariants} className="modern-card" style={{ padding: '20px', marginBottom: '24px' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
           <Text strong style={{ fontSize: '15px', color: '#1e293b' }}>
-            <span style={{ color: 'var(--primary-orange)' }}>③</span> Daily Tasks
+            Daily Tasks
           </Text>
           <Button type="text" icon={<Plus size={15} />} onClick={addTask} style={{ color: 'var(--primary-orange)', fontWeight: 700 }}>
             Add Task
@@ -354,7 +600,7 @@ const CreateChallenge = () => {
               >
                 <div style={{
                   width: '28px', height: '28px', borderRadius: '50%', flexShrink: 0,
-                  background: 'linear-gradient(135deg, #ff8c00, #007bff)',
+                  background: 'var(--gradient-orange)',
                   display: 'flex', alignItems: 'center', justifyContent: 'center',
                   color: 'white', fontWeight: 700, fontSize: '12px'
                 }}>
@@ -365,13 +611,13 @@ const CreateChallenge = () => {
                     placeholder="Task name (required)"
                     value={task.name}
                     onChange={(e) => updateTaskName(index, e.target.value)}
-                    style={{ borderRadius: '10px', flex: 2, height: '40px' }}
+                    style={{ borderRadius: '10px', flex: 1.4, height: '42px' }}
                   />
-                  <Input
-                    placeholder="Time (optional)"
+                  <ClockTimePicker
                     value={task.time}
-                    onChange={(e) => updateTaskTime(index, e.target.value)}
-                    style={{ borderRadius: '10px', flex: 1, height: '40px' }}
+                    onChange={(val) => updateTaskTime(index, val)}
+                    placeholder="Time"
+                    style={{ flex: 1, minHeight: 42, padding: '8px 10px', borderRadius: '10px' }}
                   />
                 </div>
                 {tasks.length > 1 && (
@@ -385,19 +631,27 @@ const CreateChallenge = () => {
 
       {/* Send Button */}
       <motion.div variants={itemVariants}>
-        <Button
-          block size="large" onClick={handleCreate}
-          loading={isSending} disabled={isSending}
+        <button
+          type="button"
+          onClick={handleCreate}
+          disabled={isSending}
           style={{
-            background: 'linear-gradient(135deg, #ff8c00, #007bff)',
-            border: 'none', color: 'white', fontWeight: 700,
+            width: '100%',
+            background: 'var(--gradient-orange)',
+            border: 'none', color: '#ffffff', fontWeight: 700,
             borderRadius: '12px', height: '52px', fontSize: '16px',
-            boxShadow: '0 8px 20px rgba(255,140,0,0.35)', cursor: 'pointer'
+            boxShadow: 'var(--neu-shadow-orange)',
+            cursor: isSending ? 'default' : 'pointer',
+            opacity: isSending ? 0.75 : 1,
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+            fontFamily: 'inherit',
           }}
         >
-          {isSending ? 'Sending... ⚔️' : '⚔️ Send Challenge'}
-        </Button>
+          {isSending ? 'Sending...' : 'Send Challenge'}
+        </button>
       </motion.div>
+        </>
+      )}
     </motion.div>
   );
 };

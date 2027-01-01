@@ -76,46 +76,91 @@ const MainLayout = () => {
       overflow: 'hidden'
     }}>
       <header className="instagram-header" style={{ flexShrink: 0 }}>
-        <div className="logo gradient-text" style={{ fontSize: '22px' }}>Duo Deals</div>
-        <div className="header-actions" style={{ display: 'flex', gap: '16px', alignItems: 'center' }}>
-          <Search 
-            size={22} 
-            color="var(--text-dark)" 
-            style={{ cursor: 'pointer' }} 
-            onClick={() => setSearchOpen(true)}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', height: '100%' }}>
+          <img
+            src="/logo.webp"
+            alt="Duo Deals logo"
+            style={{
+              width: '56px',
+              height: '56px',
+              objectFit: 'contain',
+              display: 'block',
+              mixBlendMode: 'multiply'
+            }}
           />
+          <div
+            className="logo"
+            style={{
+              fontSize: '23px',
+              fontWeight: 800,
+              letterSpacing: '-0.4px',
+              lineHeight: 1,
+              display: 'flex',
+              alignItems: 'center',
+              gap: '6px',
+              transform: 'translateY(2px)'
+            }}
+          >
+            <span style={{ color: 'var(--primary-orange)' }}>Duo</span>
+            <span style={{ color: 'var(--secondary-blue)' }}>Deals</span>
+          </div>
+        </div>
+        <div className="header-actions" style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+          <div className="neu-icon-btn" onClick={() => setSearchOpen(true)}>
+            <Search size={19} color="var(--text-dark)" />
+          </div>
           
           {/* Simulated Email Client Trigger in Header */}
-          <Badge count={pendingCount} size="small" style={{ backgroundColor: 'var(--primary-orange)' }}>
+          <Badge
+            count={pendingCount}
+            style={{
+              backgroundColor: 'var(--primary-orange)',
+              color: '#ffffff',
+              fontFamily: 'system-ui, -apple-system, sans-serif',
+              fontSize: '11px',
+              fontWeight: 700,
+              minWidth: '18px',
+              height: '18px',
+              lineHeight: '18px',
+              padding: '0 5px',
+              boxShadow: '0 0 0 1.5px #ffffff',
+            }}
+          >
             <div 
+              className="neu-icon-btn"
               onClick={() => setEmailOpen(true)}
               style={{
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                padding: '4px',
                 animation: pendingCount > 0 ? 'pulse 2.5s infinite' : 'none'
               }}
             >
-              <Mail size={22} color={pendingCount > 0 ? 'var(--primary-orange)' : 'var(--text-dark)'} />
+              <Mail size={19} color={pendingCount > 0 ? 'var(--primary-orange)' : 'var(--text-dark)'} />
             </div>
           </Badge>
 
           {/* Active Battle Notifications Bell Trigger */}
-          <Badge count={unreadCount} size="small" style={{ backgroundColor: 'var(--primary-orange)' }}>
+          <Badge
+            count={unreadCount}
+            style={{
+              backgroundColor: 'var(--primary-orange)',
+              color: '#ffffff',
+              fontFamily: 'system-ui, -apple-system, sans-serif',
+              fontSize: '11px',
+              fontWeight: 700,
+              minWidth: '18px',
+              height: '18px',
+              lineHeight: '18px',
+              padding: '0 5px',
+              boxShadow: '0 0 0 1.5px #ffffff',
+            }}
+          >
             <div 
+              className="neu-icon-btn"
               onClick={() => setNotificationsOpen(true)}
               style={{
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                padding: '4px',
                 animation: unreadCount > 0 ? 'pulse 2.5s infinite' : 'none'
               }}
             >
-              <Bell size={22} color={unreadCount > 0 ? 'var(--primary-orange)' : 'var(--text-dark)'} />
+              <Bell size={19} color={unreadCount > 0 ? 'var(--primary-orange)' : 'var(--text-dark)'} />
             </div>
           </Badge>
         </div>
@@ -125,8 +170,8 @@ const MainLayout = () => {
         flex: 1, 
         overflowY: 'auto',
         position: 'relative',
-        background: '#fafafa',
-        paddingBottom: '80px'
+        background: 'var(--bg-gray)',
+        paddingBottom: '20px'
       }}>
         <Outlet />
       </main>
@@ -150,7 +195,7 @@ const MainLayout = () => {
       <style dangerouslySetInnerHTML={{ __html: `
         @keyframes pulse {
           0% { transform: scale(1); }
-          50% { transform: scale(1.15); filter: drop-shadow(0 0 6px rgba(255, 140, 0, 0.4)); }
+          50% { transform: scale(1.15); }
           100% { transform: scale(1); }
         }
       `}} />

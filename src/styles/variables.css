@@ -1,7 +1,11 @@
 :root {
   --app-zoom: 0.8;
   --app-full-height: calc(100vh / var(--app-zoom));
-  --font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --font-family: 'Special Elite', cursive, system-ui, sans-serif;
+  --font-display: var(--font-family);
+  --font-size-heading: 20px;
+  --font-size-subheading: 16px;
+  --font-size-description: 18px;
   --primary-orange: #ff8c00;
   --primary-orange-light: #ffa500;
   --secondary-blue: #007bff;
@@ -16,6 +20,13 @@
   --glass-bg: rgba(255, 255, 255, 0.7);
   --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.05);
   --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.1);
+  --neu-bg: #f8f9fa;
+  --neu-surface: linear-gradient(145deg, #ffffff, #f2f4f8);
+  --neu-border: 1px solid rgba(203, 213, 225, 0.55);
+  --neu-shadow: 6px 8px 20px rgba(163, 177, 198, 0.32), -4px -4px 14px rgba(255, 255, 255, 0.95);
+  --neu-shadow-sm: 4px 5px 12px rgba(163, 177, 198, 0.26), -3px -3px 10px rgba(255, 255, 255, 0.92);
+  --neu-inset: inset 4px 4px 9px rgba(163, 177, 198, 0.3), inset -4px -4px 9px rgba(255, 255, 255, 0.95);
+  --neu-shadow-orange: 6px 6px 14px rgba(255, 140, 0, 0.28), -4px -4px 10px rgba(255, 255, 255, 0.88);
   --radius-sm: 8px;
   --radius-md: 16px;
   --radius-lg: 24px;

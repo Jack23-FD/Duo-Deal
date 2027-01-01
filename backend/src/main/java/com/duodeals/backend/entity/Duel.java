@@ -28,6 +28,9 @@ public class Duel {
     @JoinColumn(name = "opponent_id", nullable = false)
     private User opponent;
 
+    @Column(name = "deal_name", length = 120)
+    private String dealName;
+
     @Column(name = "start_date", nullable = false)
     private LocalDate startDate;
 

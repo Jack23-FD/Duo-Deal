@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { Form, Input, Button, Typography, Divider, message, Modal } from 'antd';
-import { User, Lock, ArrowRight, Mail } from 'lucide-react';
+import { Form, Input, Button, Typography, message, Modal } from 'antd';
+import { User, Lock, ArrowRight, Mail, Eye, EyeOff } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import api from '../utils/api';
@@ -107,8 +107,8 @@ const Login = () => {
       display: 'flex', 
       flexDirection: 'column', 
       justifyContent: 'center',
-      padding: '24px',
-      background: 'radial-gradient(circle at top right, rgba(255, 140, 0, 0.05), transparent 400px), radial-gradient(circle at bottom left, rgba(0, 123, 255, 0.05), transparent 400px)'
+      padding: '20px 16px',
+      background: 'var(--bg-gray)'
     }}>
       <motion.div
         initial="hidden"
@@ -116,103 +116,194 @@ const Login = () => {
         variants={containerVariants}
         style={{ width: '100%', maxWidth: '400px', margin: '0 auto' }}
       >
-        <div style={{ textAlign: 'center', marginBottom: '48px' }}>
-          <motion.div variants={itemVariants}>
-            <h1 className="gradient-text" style={{ 
-              fontSize: '48px', 
-              marginBottom: '12px', 
-              letterSpacing: '-1.5px',
-              filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.05))'
-            }}>
-              Duo Deals
-            </h1>
-          </motion.div>
-          <motion.div variants={itemVariants}>
-            <Text style={{ 
-              fontSize: '18px', 
-              color: 'var(--text-gray)', 
-              fontWeight: 400,
-              display: 'block'
-            }}>
-              Level up your habits together.
-            </Text>
-          </motion.div>
-        </div>
-
         <motion.div variants={itemVariants}>
-          <div className="modern-card">
-            <Form 
-              name="login" 
-              onFinish={onFinish} 
-              layout="vertical" 
-              size="large"
-              requiredMark={false}
-            >
-              <Form.Item
-                name="username"
-                label={<Text strong style={{ fontSize: '13px', color: '#595959' }}>USERNAME OR EMAIL</Text>}
-                rules={[{ required: true, message: 'Please input your username!' }]}
-              >
-                <Input 
-                  prefix={<User size={18} color="#bfbfbf" style={{ marginRight: '8px' }} />} 
-                  placeholder="name@example.com" 
-                  style={{ height: '50px' }}
-                />
-              </Form.Item>
+          <div style={{ overflow: 'visible' }}>
+            {/* Top Hero Section: Welcome Back + Large Logo + Duo Deals */}
+            <div style={{ padding: '4px 12px 10px', textAlign: 'center' }}>
+              <h1 style={{
+                margin: 0,
+                fontSize: '28px',
+                fontWeight: 800,
+                color: 'var(--text-dark)',
+                letterSpacing: '-0.6px',
+                lineHeight: 1.15
+              }}>
+                Welcome Back
+              </h1>
+              <Text style={{ fontSize: '17px', color: 'var(--text-gray)', display: 'block', marginTop: '4px' }}>
+                Login to continue your journey
+              </Text>
 
-              <Form.Item
-                name="password"
-                label={<Text strong style={{ fontSize: '13px', color: '#595959' }}>PASSWORD</Text>}
-                rules={[{ required: true, message: 'Please input your password!' }]}
-              >
-                <Input.Password 
-                  prefix={<Lock size={18} color="#bfbfbf" style={{ marginRight: '8px' }} />} 
-                  placeholder="Enter your password" 
-                  style={{ height: '50px' }}
+              <div style={{ marginTop: '-14px', marginBottom: '-16px', display: 'flex', justifyContent: 'center' }}>
+                <img
+                  src="/logo.webp"
+                  alt="Duo Deals logo"
+                  style={{
+                    width: '340px',
+                    height: '310px',
+                    maxWidth: '100%',
+                    display: 'block',
+                    objectFit: 'contain',
+                    mixBlendMode: 'multiply'
+                  }}
                 />
-              </Form.Item>
-
-              <div style={{ textAlign: 'right', marginBottom: '24px', marginTop: '-8px' }}>
-                <Text 
-                  type="link" 
-                  onClick={() => setForgotOpen(true)}
-                  style={{ fontSize: '13px', fontWeight: 500, cursor: 'pointer', color: 'var(--primary-orange)' }}
-                >
-                  Forgot password?
-                </Text>
               </div>
 
-              <Form.Item style={{ marginBottom: '16px' }}>
-                <Button 
-                  type="primary" 
-                  htmlType="submit" 
-                  block 
-                  loading={loading}
-                  style={{ height: '54px', fontSize: '16px', borderRadius: '16px' }}
-                  icon={<ArrowRight size={18} />}
-                  iconPlacement="end"
+              <div style={{ fontFamily: 'var(--font-display)', fontSize: '36px', fontWeight: 800, letterSpacing: '-0.4px', marginTop: '0px' }}>
+                <span style={{ color: 'var(--primary-orange)' }}>Duo</span>{' '}
+                <span style={{ color: 'var(--secondary-blue)' }}>Deals</span>
+              </div>
+            </div>
+
+            {/* Overlapping Raised Form Card */}
+            <div
+              style={{
+                background: 'var(--neu-surface)',
+                borderRadius: 'var(--radius-lg)',
+                padding: '24px 22px',
+                position: 'relative',
+                zIndex: 2,
+                boxShadow: 'var(--neu-shadow)',
+                border: 'var(--neu-border)'
+              }}
+            >
+              <Form 
+                name="login" 
+                onFinish={onFinish} 
+                layout="vertical" 
+                size="large"
+                requiredMark={false}
+              >
+                <Form.Item
+                  name="username"
+                  rules={[{ required: true, message: 'Please input your email or username!' }]}
+                  style={{ marginBottom: '12px' }}
                 >
-                  Sign In
-                </Button>
-              </Form.Item>
-            </Form>
+                  <Input 
+                    prefix={
+                      <span style={{
+                        width: '30px',
+                        height: '30px',
+                        borderRadius: '50%',
+                        background: 'var(--primary-orange)',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        marginRight: '8px',
+                        flexShrink: 0
+                      }}>
+                        <User size={15} color="#ffffff" />
+                      </span>
+                    }
+                    placeholder="Email or Username" 
+                    style={{
+                      height: '54px',
+                      fontSize: '17px',
+                      borderRadius: '999px',
+                      paddingLeft: '10px',
+                      paddingRight: '16px'
+                    }}
+                  />
+                </Form.Item>
 
-            <Divider plain>
-              <Text type="secondary" style={{ fontSize: '12px', fontWeight: 600, letterSpacing: '1px' }}>OR</Text>
-            </Divider>
+                <Form.Item
+                  name="password"
+                  rules={[{ required: true, message: 'Please input your password!' }]}
+                  style={{ marginBottom: '10px' }}
+                >
+                  <Input.Password 
+                    prefix={
+                      <span style={{
+                        width: '30px',
+                        height: '30px',
+                        borderRadius: '50%',
+                        background: 'var(--primary-orange)',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        marginRight: '8px',
+                        flexShrink: 0
+                      }}>
+                        <Lock size={15} color="#ffffff" />
+                      </span>
+                    }
+                    iconRender={(visible) => (
+                      <span
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          width: '28px',
+                          height: '28px',
+                          borderRadius: '50%',
+                          background: visible ? 'rgba(255, 140, 0, 0.12)' : 'transparent',
+                          cursor: 'pointer',
+                        }}
+                      >
+                        {visible ? (
+                          <Eye size={18} color="var(--primary-orange)" strokeWidth={2.2} />
+                        ) : (
+                          <EyeOff size={18} color="var(--text-gray)" strokeWidth={2} />
+                        )}
+                      </span>
+                    )}
+                    placeholder="Password" 
+                    style={{
+                      height: '54px',
+                      fontSize: '17px',
+                      borderRadius: '999px',
+                      paddingLeft: '10px',
+                      paddingRight: '16px'
+                    }}
+                  />
+                </Form.Item>
 
-            <div style={{ textAlign: 'center', marginTop: '16px' }}>
-              <Text style={{ fontSize: '15px', color: 'var(--text-gray)' }}>
-                New to Duo Deals? <Text strong type="link" onClick={() => navigate('/register')} style={{ color: 'var(--primary-orange)', cursor: 'pointer' }}>Create Account</Text>
-              </Text>
+                <div style={{ textAlign: 'right', marginBottom: '18px' }}>
+                  <Text 
+                    type="link" 
+                    onClick={() => setForgotOpen(true)}
+                    style={{ fontSize: '15px', fontWeight: 600, cursor: 'pointer', color: 'var(--secondary-blue)' }}
+                  >
+                    Forgot Password?
+                  </Text>
+                </div>
+
+                <Form.Item style={{ marginBottom: '14px' }}>
+                  <Button 
+                    type="primary" 
+                    htmlType="submit" 
+                    block 
+                    loading={loading}
+                    className="login-pill-btn"
+                    style={{
+                      height: '56px',
+                      fontSize: '19px',
+                      fontWeight: 700,
+                      color: '#ffffff'
+                    }}
+                    icon={<ArrowRight size={20} color="#ffffff" />}
+                    iconPlacement="end"
+                  >
+                    Login
+                  </Button>
+                </Form.Item>
+              </Form>
+
+              <div style={{ textAlign: 'center', marginTop: '8px' }}>
+                <Text style={{ fontSize: '16px', color: 'var(--text-gray)' }}>
+                  Don&apos;t have an account?{' '}
+                  <Text
+                    strong
+                    type="link"
+                    onClick={() => navigate('/register')}
+                    style={{ fontSize: '16px', color: 'var(--secondary-blue)', cursor: 'pointer' }}
+                  >
+                    Sign Up
+                  </Text>
+                </Text>
+              </div>
             </div>
           </div>
-        </motion.div>
-
-        <motion.div variants={itemVariants} style={{ textAlign: 'center', marginTop: '24px' }}>
-          <Text style={{ fontSize: '12px', color: '#bfbfbf' }}>
-            Powered by modern habit-pairing tech.
-          </Text>
         </motion.div>
       </motion.div>
 
@@ -399,6 +490,11 @@ const Login = () => {
           </Form>
         )}
       </Modal>
+      <style dangerouslySetInnerHTML={{ __html: `
+        .login-pill-btn.ant-btn-primary {
+          border-radius: 999px !important;
+        }
+      ` }} />
     </div>
   );
 };

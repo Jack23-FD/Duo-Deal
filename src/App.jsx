@@ -1,5 +1,7 @@
+import { createPortal } from 'react-dom';
 import { BrowserRouter } from 'react-router-dom';
 import AppRoutes from './routes';
+import CursorGrid from './components/CursorGrid';
 import './styles/global.css';
 import { ConfigProvider } from 'antd';
 
@@ -13,10 +15,73 @@ function App() {
           colorBgBase: '#ffffff',
           colorBgLayout: '#f8f9fa',
           borderRadius: 8,
-          fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif",
+          fontFamily: "'Special Elite', cursive, system-ui, sans-serif",
         },
       }}
     >
+      {typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            aria-hidden="true"
+            style={{
+              position: 'fixed',
+              inset: 0,
+              zIndex: 0,
+              display: 'flex',
+              pointerEvents: 'none',
+            }}
+          >
+            <div
+              style={{
+                flex: 1,
+                height: '100%',
+                background: 'linear-gradient(135deg, #0056b3 0%, #007bff 55%, #00c6ff 100%)',
+              }}
+            >
+              <CursorGrid
+                cellSize={54}
+                color="#ffffff"
+                gridColor="#ffffff"
+                highlight="area"
+                gridStyle="lines"
+                radius={160}
+                holdTime={400}
+                fadeDuration={800}
+                fillOpacity={0.14}
+                gridOpacity={0.16}
+                spotlight={0.75}
+                ambient={0.12}
+                edgeFade={0}
+                clickPulse
+              />
+            </div>
+            <div
+              style={{
+                flex: 1,
+                height: '100%',
+                background: 'linear-gradient(135deg, #ff7300 0%, #ff8c00 55%, #ffb347 100%)',
+              }}
+            >
+              <CursorGrid
+                cellSize={54}
+                color="#ffffff"
+                gridColor="#ffffff"
+                highlight="area"
+                gridStyle="lines"
+                radius={160}
+                holdTime={400}
+                fadeDuration={800}
+                fillOpacity={0.14}
+                gridOpacity={0.16}
+                spotlight={0.75}
+                ambient={0.12}
+                edgeFade={0}
+                clickPulse
+              />
+            </div>
+          </div>,
+          document.body
+        )}
       <BrowserRouter>
         <AppRoutes />
       </BrowserRouter>

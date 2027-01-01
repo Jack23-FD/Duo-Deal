@@ -62,9 +62,11 @@ public class DuelService {
         }
 
         // 2. Create Duel entity
+        String cleanedDealName = request.getDealName() != null ? request.getDealName().trim() : null;
         Duel duel = Duel.builder()
                 .challenger(challenger)
                 .opponent(opponent)
+                .dealName(cleanedDealName != null && !cleanedDealName.isEmpty() ? cleanedDealName : null)
                 .startDate(request.getStartDate())
                 .endDate(request.getEndDate())
                 .status(DuelStatus.PENDING)
@@ -147,10 +149,18 @@ public class DuelService {
         User user = authService.getAuthenticatedUser();
         List<Duel> duels = duelRepository.findActiveByUserId(user.getId());
 
-        return duels.stream().map(duel -> {
-            List<DuelTask> tasks = duelTaskRepository.findByDuelIdOrderByTaskOrderAsc(duel.getId());
-            return mapToResponse(duel, tasks);
-        }).collect(Collectors.toList());
+        return duels.stream()
+                .sorted((a, b) -> {
+                    if (a.getCreatedAt() != null && b.getCreatedAt() != null) {
+                        int cmp = b.getCreatedAt().compareTo(a.getCreatedAt());
+                        if (cmp != 0) return cmp;
+                    }
+                    return Long.compare(b.getId(), a.getId());
+                })
+                .map(duel -> {
+                    List<DuelTask> tasks = duelTaskRepository.findByDuelIdOrderByTaskOrderAsc(duel.getId());
+                    return mapToResponse(duel, tasks);
+                }).collect(Collectors.toList());
     }
 
     @Transactional(readOnly = true)
@@ -159,10 +169,18 @@ public class DuelService {
         List<Duel> duels = duelRepository.findByChallengerIdAndStatusOrOpponentIdAndStatus(
                 user.getId(), DuelStatus.PENDING, user.getId(), DuelStatus.PENDING);
 
-        return duels.stream().map(duel -> {
-            List<DuelTask> tasks = duelTaskRepository.findByDuelIdOrderByTaskOrderAsc(duel.getId());
-            return mapToResponse(duel, tasks);
-        }).collect(Collectors.toList());
+        return duels.stream()
+                .sorted((a, b) -> {
+                    if (a.getCreatedAt() != null && b.getCreatedAt() != null) {
+                        int cmp = b.getCreatedAt().compareTo(a.getCreatedAt());
+                        if (cmp != 0) return cmp;
+                    }
+                    return Long.compare(b.getId(), a.getId());
+                })
+                .map(duel -> {
+                    List<DuelTask> tasks = duelTaskRepository.findByDuelIdOrderByTaskOrderAsc(duel.getId());
+                    return mapToResponse(duel, tasks);
+                }).collect(Collectors.toList());
     }
 
     @Transactional
@@ -339,13 +357,17 @@ public class DuelService {
 
         return DuelResponse.builder()
                 .id(duel.getId())
+                .dealName(duel.getDealName())
                 .challengerUsername(duel.getChallenger().getUsername())
                 .opponentUsername(duel.getOpponent().getUsername())
                 .challengerName(duel.getChallenger().getUsername())
                 .opponentName(duel.getOpponent().getUsername())
+                .challengerEmail(duel.getChallenger().getEmail())
+                .opponentEmail(duel.getOpponent().getEmail())
                 .startDate(duel.getStartDate())
                 .endDate(duel.getEndDate())
                 .status(duel.getStatus())
+                .createdAt(duel.getCreatedAt())
                 .challengerCompletionRate(challengerRate)
                 .opponentCompletionRate(opponentRate)
                 .tasks(taskDtos)

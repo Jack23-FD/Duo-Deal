@@ -20,12 +20,19 @@ const EmailSimulatorDrawer = ({ open, onClose }) => {
         id: d.id,
         challenger: d.challengerName || d.challengerUsername,
         opponent: d.opponentName || d.opponentUsername,
+        challengerEmail: d.challengerEmail || '',
+        opponentEmail: d.opponentEmail || '',
         startDate: d.startDate,
         endDate: d.endDate,
         status: d.status,
         tasks: d.tasks || [],
-        createdAt: d.createdAt || new Date().toISOString()
-      }));
+        createdAt: d.createdAt || null
+      })).sort((a, b) => {
+        if (a.createdAt && b.createdAt) {
+          return dayjs(b.createdAt).valueOf() - dayjs(a.createdAt).valueOf();
+        }
+        return (b.id || 0) - (a.id || 0);
+      });
       setPendingChallenges(mapped);
     } catch (err) {
       console.error('Failed to fetch pending challenges:', err);
@@ -112,7 +119,7 @@ const EmailSimulatorDrawer = ({ open, onClose }) => {
       title={
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
           <Mail size={20} color="var(--primary-orange)" />
-          <span className="gradient-text" style={{ fontSize: '18px', fontWeight: 800 }}>DuoMail Simulator</span>
+          <span style={{ fontSize: 'var(--font-size-heading)', fontWeight: 800, color: 'var(--text-dark)' }}>DuoMail Simulator</span>
         </div>
       }
       placement="right"
@@ -193,20 +200,13 @@ const EmailSimulatorDrawer = ({ open, onClose }) => {
             exit={{ opacity: 0, x: -20 }}
             style={{ height: '100%', display: 'flex', flexDirection: 'column' }}
           >
-            {/* Simulator Context Bar */}
-            <div style={{ background: 'linear-gradient(90deg, #ff8c00, #007bff)', padding: '12px 16px', color: 'white' }}>
-              <Text style={{ color: 'white', fontSize: '12px', fontWeight: 600 }}>
-                💡 simulating opponent's email address (e.g. <b>sarah@duodeals.com</b>)
-              </Text>
-            </div>
-
             {/* Emails List */}
             <div style={{ flex: 1, overflowY: 'auto', padding: '16px' }}>
               {pendingChallenges.length === 0 ? (
                 <div style={{ textAlign: 'center', padding: '60px 20px', color: 'var(--text-gray)' }}>
                   <MailOpen size={48} color="#ccc" style={{ marginBottom: '16px', margin: '0 auto' }} />
-                  <Title level={5} style={{ margin: 0 }}>Inbox is empty</Title>
-                  <Text type="secondary" style={{ fontSize: '12px' }}>Send a challenge to see emails arrive here.</Text>
+                  <Title level={5} style={{ margin: 0, fontSize: 'var(--font-size-heading)' }}>Inbox is empty</Title>
+                  <Text type="secondary" style={{ fontSize: 'var(--font-size-description)' }}>Send a challenge to see emails arrive here.</Text>
                 </div>
               ) : (
                 pendingChallenges.map(ch => (
@@ -226,20 +226,25 @@ const EmailSimulatorDrawer = ({ open, onClose }) => {
                     }}
                   >
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0, flex: 1 }}>
-                        <Avatar size={24} style={{ flexShrink: 0 }} src={ch.challengerPhoto || `https://api.dicebear.com/7.x/avataaars/svg?seed=${ch.challenger}`} />
-                        <Text strong ellipsis style={{ fontSize: '14px' }}>{ch.challenger} via Duo Deals</Text>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', minWidth: 0, flex: 1 }}>
+                        <Text strong ellipsis style={{ fontSize: 'var(--font-size-subheading)', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                          <span>{ch.challenger}</span>
+                          <Swords size={16} color="var(--primary-orange)" style={{ flexShrink: 0 }} />
+                          <span>{ch.opponent}</span>
+                        </Text>
                       </div>
                       <Tag color="orange" style={{ margin: 0, borderRadius: '4px', flexShrink: 0 }}>Invitation</Tag>
                     </div>
-                    <Title level={5} style={{ margin: '0 0 6px', fontSize: '14px', fontWeight: 700 }}>
-                      ⚔️ Habit Duel Challenge from {ch.challenger}!
+                    <Title level={5} style={{ margin: '0 0 6px', fontSize: 'var(--font-size-heading)', fontWeight: 700 }}>
+                      Habit Duel Challenge from {ch.challenger}!
                     </Title>
-                    <Text type="secondary" style={{ fontSize: '12px', display: 'block', textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }}>
+                    <Text type="secondary" style={{ fontSize: 'var(--font-size-description)', display: 'block', textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }}>
                       You have been challenged to a habit battle for {getDaysCount(ch.startDate, ch.endDate)} days! Daily tasks: {(ch.tasks || []).map(t => t.taskName || t.name || t).join(', ')}
                     </Text>
                     <div style={{ textAlign: 'right', marginTop: '8px' }}>
-                      <Text style={{ fontSize: '10px', color: 'var(--text-gray)' }}>{dayjs(ch.createdAt).format('hh:mm A')}</Text>
+                      <Text style={{ fontSize: '10px', color: 'var(--text-gray)' }}>
+                        {ch.createdAt ? dayjs(ch.createdAt).format('MMM DD, hh:mm A') : ''}
+                      </Text>
                     </div>
                   </motion.div>
                 ))
@@ -257,89 +262,117 @@ const EmailSimulatorDrawer = ({ open, onClose }) => {
           >
             {/* Email Header Actions */}
             <div style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '16px', borderBottom: '1px solid #f0f0f0' }}>
-              <Button type="text" icon={<ArrowLeft size={18} />} onClick={() => setSelectedChallenge(null)} />
-              <Text strong style={{ fontSize: '14px' }}>Back to Inbox</Text>
+              <button
+                type="button"
+                className="neu-icon-btn"
+                onClick={() => setSelectedChallenge(null)}
+                aria-label="Back"
+              >
+                <ArrowLeft size={20} color="var(--text-dark)" />
+              </button>
+              <Text strong style={{ fontSize: '15px', color: '#475569', fontWeight: 600 }}>Back</Text>
             </div>
 
             {/* Email Body Content */}
             <div style={{ flex: 1, overflowY: 'auto', padding: '24px' }}>
               {/* Subject */}
-              <Title level={4} style={{ margin: '0 0 16px', fontWeight: 800, color: 'var(--text-dark)' }}>
-                ⚔️ Invite: {selectedChallenge.challenger} challenged you to a habit battle
+              <Title level={4} style={{ margin: '0 0 16px', fontSize: 'var(--font-size-heading)', fontWeight: 800, color: 'var(--text-dark)' }}>
+                <span style={{ color: 'var(--primary-orange)' }}>Invite:</span> {selectedChallenge.challenger} challenged you to a habit battle
               </Title>
 
               {/* Envelope details */}
               <div style={{ display: 'flex', gap: '12px', marginBottom: '24px' }}>
-                <Avatar size={40} src={selectedChallenge.challengerPhoto || `https://api.dicebear.com/7.x/avataaars/svg?seed=${selectedChallenge.challenger}`} />
                 <div style={{ flex: 1 }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                    <Text strong>{selectedChallenge.challenger}</Text>
-                    <Text type="secondary" style={{ fontSize: '12px' }}>{dayjs(selectedChallenge.createdAt).format('MMM DD, hh:mm A')}</Text>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <Text strong style={{ fontSize: 'var(--font-size-subheading)' }}>{selectedChallenge.challenger}</Text>
+                    <Text type="secondary" style={{ fontSize: '13px' }}>
+                      {selectedChallenge.createdAt ? dayjs(selectedChallenge.createdAt).format('MMM DD, hh:mm A') : ''}
+                    </Text>
                   </div>
-                  <Text type="secondary" style={{ fontSize: '12px', display: 'block' }}>
-                    From: noreply@duodeals.com &lt;Duo Deals&gt;
+                  <Text type="secondary" style={{ fontSize: '14px', display: 'block', marginTop: '2px' }}>
+                    From: {selectedChallenge.challengerEmail || 'noreply@duodeals.com'} &lt;{selectedChallenge.challenger}&gt;
                   </Text>
-                  <Text type="secondary" style={{ fontSize: '12px', display: 'block' }}>
-                    To: {selectedChallenge.opponent.toLowerCase()}@duodeals.com &lt;{selectedChallenge.opponent}&gt;
+                  <Text type="secondary" style={{ fontSize: '14px', display: 'block' }}>
+                    To: {selectedChallenge.opponentEmail || `${selectedChallenge.opponent.toLowerCase()}@duodeals.com`} &lt;{selectedChallenge.opponent}&gt;
                   </Text>
                 </div>
               </div>
 
               {/* Email Content Body */}
               <div style={{ background: '#fcfcfc', border: '1px solid #f0f0f0', borderRadius: '16px', padding: '20px', boxShadow: '0 4px 16px rgba(0,0,0,0.02)' }}>
-                <p style={{ margin: '0 0 14px', fontSize: '15px' }}>Hi <b>{selectedChallenge.opponent}</b>,</p>
+                <p style={{ margin: '0 0 14px', fontSize: 'var(--font-size-description)' }}>Hi <b>{selectedChallenge.opponent}</b>,</p>
                 
-                <p style={{ fontSize: '14px', lineHeight: 1.6, color: '#434343' }}>
+                <p style={{ fontSize: 'var(--font-size-description)', lineHeight: 1.55, color: '#434343' }}>
                   <b>{selectedChallenge.challenger}</b> challenged you to a habit battle.
-                  Habit battles are designed to keep you both accountable. Both users follow the **exact same daily tasks** until the end date.
+                  Habit battles are designed to keep you both accountable. Both users follow the <b>exact same daily tasks</b> until the end date.
                 </p>
 
                 {/* Challenge Details Grid */}
-                <div style={{ background: 'linear-gradient(135deg, rgba(255, 140, 0, 0.05) 0%, rgba(0, 123, 255, 0.05) 100%)', padding: '16px', borderRadius: '12px', margin: '20px 0', border: '1px solid rgba(255, 140, 0, 0.1)' }}>
+                <div style={{
+                  background: 'var(--neu-surface)',
+                  padding: '16px',
+                  borderRadius: '16px',
+                  margin: '20px 0',
+                  border: 'var(--neu-border)',
+                  boxShadow: 'var(--neu-shadow-sm)',
+                }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px' }}>
-                    <Calendar size={16} color="var(--primary-orange)" />
-                    <Text strong style={{ fontSize: '13px' }}>DUEL DURATION</Text>
+                    <Calendar size={18} color="var(--primary-orange)" style={{ flexShrink: 0, display: 'block' }} />
+                    <Text strong style={{ fontSize: 'var(--font-size-subheading)', lineHeight: 1, paddingTop: '2px' }}>DUEL DURATION</Text>
                   </div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <div>
-                      <Text type="secondary" style={{ fontSize: '11px', display: 'block', fontWeight: 600 }}>START DATE</Text>
-                      <Text strong style={{ fontSize: '13px' }}>{formatDate(selectedChallenge.startDate)}</Text>
+                      <Text type="secondary" style={{ fontSize: '12px', display: 'block', fontWeight: 600 }}>START DATE</Text>
+                      <Text strong style={{ fontSize: '15px' }}>{formatDate(selectedChallenge.startDate)}</Text>
                     </div>
                     <div style={{ width: '40px', height: '1px', background: 'var(--border-gray)' }} />
                     <div style={{ textAlign: 'right' }}>
-                      <Text type="secondary" style={{ fontSize: '11px', display: 'block', fontWeight: 600 }}>END DATE</Text>
-                      <Text strong style={{ fontSize: '13px' }}>{formatDate(selectedChallenge.endDate)}</Text>
+                      <Text type="secondary" style={{ fontSize: '12px', display: 'block', fontWeight: 600 }}>END DATE</Text>
+                      <Text strong style={{ fontSize: '15px' }}>{formatDate(selectedChallenge.endDate)}</Text>
                     </div>
                   </div>
-                  <div style={{ textAlign: 'center', marginTop: '12px' }}>
-                    <Tag color="blue" style={{ fontWeight: 600, border: 'none', borderRadius: '4px' }}>
+                  <div style={{ textAlign: 'center', marginTop: '14px' }}>
+                    <span style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      lineHeight: 1,
+                      fontWeight: 700,
+                      fontSize: '13px',
+                      color: 'var(--secondary-blue)',
+                      background: 'var(--neu-surface)',
+                      border: 'var(--neu-border)',
+                      boxShadow: 'var(--neu-shadow-sm)',
+                      padding: '8px 14px 5px',
+                      borderRadius: '12px',
+                    }}>
                       {getDaysCount(selectedChallenge.startDate, selectedChallenge.endDate)} Days Battle
-                    </Tag>
+                    </span>
                   </div>
                 </div>
 
                 {/* Daily Tasks List */}
                 <div style={{ margin: '20px 0' }}>
-                  <Text strong style={{ fontSize: '14px', display: 'block', marginBottom: '12px', color: 'var(--text-dark)' }}>
-                    📝 Compulsory Daily Tasks:
+                  <Text strong style={{ fontSize: 'var(--font-size-subheading)', display: 'block', marginBottom: '12px', color: 'var(--text-dark)' }}>
+                    Compulsory Daily Tasks:
                   </Text>
                   {(selectedChallenge.tasks || []).map((task, idx) => {
                     const taskName = task.taskName || task.name || task;
                     const taskTime = task.taskTime || task.time || '';
                     return (
-                      <div key={idx} style={{ display: 'flex', gap: '10px', alignItems: 'center', padding: '8px 12px', background: 'white', border: '1px solid #f0f0f0', borderRadius: '8px', marginBottom: '6px' }}>
-                        <div style={{ width: '22px', height: '22px', borderRadius: '50%', background: 'var(--gradient-orange)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white', fontSize: '11px', fontWeight: 800 }}>
+                      <div key={idx} style={{ display: 'flex', gap: '10px', alignItems: 'center', padding: '10px 12px', background: 'white', border: '1px solid #f0f0f0', borderRadius: '8px', marginBottom: '8px' }}>
+                        <div style={{ width: '24px', height: '24px', borderRadius: '50%', background: 'var(--gradient-orange)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white', fontSize: '12px', fontWeight: 800, flexShrink: 0 }}>
                           {idx + 1}
                         </div>
-                        <Text strong style={{ fontSize: '13px', color: '#434343' }}>{taskName}{taskTime ? ` (${taskTime})` : ''}</Text>
+                        <Text strong style={{ fontSize: '15px', color: '#434343' }}>{taskName}{taskTime ? ` (${taskTime})` : ''}</Text>
                       </div>
                     );
                   })}
                 </div>
 
                 <div style={{ borderLeft: '3px solid #ff4d4f', paddingLeft: '12px', margin: '20px 0 10px' }}>
-                  <Text type="secondary" style={{ fontSize: '11px', fontStyle: 'italic', display: 'block', lineHeight: 1.4 }}>
-                    ⚠️ CRITICAL RULE: Once you accept, the duel becomes ACTIVE. Neither user can edit, add, or delete daily tasks. They are locked for the duration!
+                  <Text type="secondary" style={{ fontSize: '13px', fontStyle: 'italic', display: 'block', lineHeight: 1.45 }}>
+                    CRITICAL RULE: Once you accept, the duel becomes ACTIVE. Neither user can edit, add, or delete daily tasks. They are locked for the duration!
                   </Text>
                 </div>
               </div>
@@ -350,7 +383,6 @@ const EmailSimulatorDrawer = ({ open, onClose }) => {
                   danger
                   ghost
                   style={{ flex: 1, height: '48px', borderRadius: '12px', fontWeight: 600 }}
-                  icon={<XCircle size={16} />}
                   onClick={() => handleReject(selectedChallenge)}
                 >
                   Reject
@@ -362,10 +394,9 @@ const EmailSimulatorDrawer = ({ open, onClose }) => {
                     background: 'linear-gradient(135deg, #25a13c, #39d353)',
                     boxShadow: '0 4px 14px rgba(57,211,83,0.3)', border: 'none'
                   }}
-                  icon={<CheckCircle2 size={16} />}
                   onClick={() => handleAccept(selectedChallenge)}
                 >
-                  Accept Duel ⚔️
+                  Accept Duel
                 </Button>
               </div>
             </div>

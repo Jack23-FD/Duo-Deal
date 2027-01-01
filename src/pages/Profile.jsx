@@ -1,8 +1,10 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Typography, Avatar, Card, Button, List, Switch, Space, Divider, Modal, Form, Input, message } from 'antd';
-import { User, Settings, Bell, Shield, LogOut, ChevronRight, Award, Lock, Trash2 } from 'lucide-react';
+import { User, Settings, Bell, Shield, LogOut, ChevronRight, Award, Lock, Trash2, Camera, Eye, EyeOff, Flame, Swords, CheckCircle2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import api from '../utils/api';
+import PageSkeleton from '../components/PageSkeleton';
+import PhotoCropModal from '../components/PhotoCropModal';
 
 const { Title, Text } = Typography;
 
@@ -26,6 +28,10 @@ const Profile = () => {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [logoutOpen, setLogoutOpen] = useState(false);
   const [deleteAccountOpen, setDeleteAccountOpen] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [photoPreview, setPhotoPreview] = useState(null);
+  const [cropImageSrc, setCropImageSrc] = useState(null);
+  const modalFileInputRef = useRef(null);
 
   // Forms
   const [editForm] = Form.useForm();
@@ -40,6 +46,7 @@ const Profile = () => {
         setUserEmail(res.data.email || '');
         setUserBio(res.data.bio || '"Pair-habit warrior & daily builder."');
         setUserAvatar(res.data.profilePhotoUrl || null);
+        setPhotoPreview(res.data.profilePhotoUrl || null);
 
         editForm.setFieldsValue({
           username: res.data.username || '',
@@ -53,20 +60,45 @@ const Profile = () => {
         setCompletionRate(statsRes.data.completionRate ? Math.round(statsRes.data.completionRate) : 0);
       } catch (err) {
         console.error('Failed to fetch profile:', err);
+      } finally {
+        setLoading(false);
       }
     };
     fetchProfile();
   }, []);
 
+  const handleGalleryPhotoChange = (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      message.error('Please select an image file from your gallery.');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onerror = () => message.error('Could not load selected image.');
+    reader.onload = () => setCropImageSrc(reader.result);
+    reader.readAsDataURL(file);
+  };
+
   // ── Edit Profile ──────────────────────────────────────
   const handleEditProfile = async () => {
     try {
       const values = await editForm.validateFields();
-      await api.put('/users/me', { username: values.username, bio: values.bio, profilePhotoUrl: values.profilePhotoUrl });
-      if (values.profilePhotoUrl) setUserAvatar(values.profilePhotoUrl);
+      const nextPhoto = photoPreview ?? values.profilePhotoUrl;
+      await api.put('/users/me', { username: values.username, bio: values.bio, profilePhotoUrl: nextPhoto });
+      if (nextPhoto) setUserAvatar(nextPhoto);
       setUserName(values.username);
       setUserBio(values.bio);
-      message.success('Profile updated! ✅');
+      try {
+        const stored = localStorage.getItem('user_profile');
+        if (stored) {
+          const parsed = JSON.parse(stored);
+          localStorage.setItem('user_profile', JSON.stringify({ ...parsed, username: values.username, bio: values.bio, profilePhotoUrl: nextPhoto }));
+        }
+      } catch { /* ignore storage parse errors */ }
+      window.dispatchEvent(new Event('activity_saved'));
+      message.success('Profile updated!');
       setEditProfileOpen(false);
     } catch (err) {
       message.error(err.response?.data?.message || 'Failed to update profile');
@@ -149,37 +181,57 @@ const Profile = () => {
     },
   ];
 
+  if (loading) {
+    return <PageSkeleton variant="profile" />;
+  }
+
   return (
     <div style={{ padding: '10px 0', paddingBottom: '100px' }}>
 
       {/* ── Profile Header ── */}
       <div style={{ textAlign: 'center', padding: '20px 0' }}>
         <Avatar
-          size={100}
+          size={130}
           src={userAvatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${userName}`}
           style={{ border: '4px solid white', boxShadow: '0 4px 16px rgba(0,0,0,0.12)', marginBottom: '16px' }}
         />
         <Title level={4} style={{ margin: 0, fontWeight: 800 }}>{userName} (Me)</Title>
         <Text type="secondary" style={{ display: 'block', marginBottom: '8px' }}>@{userEmail}</Text>
-        <Text style={{ fontSize: '13px', color: 'var(--text-gray)', fontStyle: 'italic', maxWidth: '280px', display: 'block', margin: '0 auto 16px' }}>
-          {userBio}
-        </Text>
+        <div style={{ display: 'flex', justifyContent: 'center', margin: '0 auto 16px' }}>
+          <Text style={{
+            fontSize: 'var(--font-size-description)',
+            color: 'var(--text-dark)',
+            fontStyle: 'italic',
+            fontWeight: 600,
+            maxWidth: '280px',
+            display: 'inline-block',
+            padding: '8px 16px',
+            borderRadius: '12px',
+            background: 'var(--neu-surface)',
+            border: 'var(--neu-border)',
+            boxShadow: 'var(--neu-shadow-sm)',
+          }}>
+            {userBio}
+          </Text>
+        </div>
 
         {/* Stats */}
         <div style={{ display: 'flex', justifyContent: 'center', gap: '24px', marginTop: '10px', marginBottom: '24px' }}>
           <div>
-            <div style={{ fontWeight: 900, fontSize: '20px', color: 'var(--primary-orange)' }}>{streakDays} Days</div>
-            <Text type="secondary" style={{ fontSize: '12px', fontWeight: 600 }}>Streak</Text>
+            <div style={{ fontWeight: 900, fontSize: '24px', color: 'var(--primary-orange)' }}>{streakDays} Days</div>
+            <Text type="secondary" style={{ fontSize: '15px', fontWeight: 600 }}>Streak</Text>
           </div>
-          <div style={{ width: '1px', height: '40px', background: '#f0f0f0', alignSelf: 'center' }} />
+          <div style={{ width: '1px', height: '44px', background: '#f0f0f0', alignSelf: 'center' }} />
           <div>
-            <div style={{ fontWeight: 900, fontSize: '20px', color: '#007bff' }}>{totalDeals}</div>
-            <Text type="secondary" style={{ fontSize: '12px', fontWeight: 600 }}>Total Deals</Text>
+            <div style={{ fontWeight: 900, fontSize: '24px', color: '#007bff' }}>{totalDeals}</div>
+            <Text type="secondary" style={{ fontSize: '15px', fontWeight: 600 }}>Total Deals</Text>
           </div>
-          <div style={{ width: '1px', height: '40px', background: '#f0f0f0', alignSelf: 'center' }} />
+          <div style={{ width: '1px', height: '44px', background: '#f0f0f0', alignSelf: 'center' }} />
           <div>
-            <div style={{ fontWeight: 900, fontSize: '20px', color: '#52c41a' }}>{completionRate}%</div>
-            <Text type="secondary" style={{ fontSize: '12px', fontWeight: 600 }}>Completed</Text>
+            <div style={{ fontWeight: 900, fontSize: '24px', color: '#52c41a' }}>
+              {completionRate}<span style={{ fontFamily: 'system-ui, -apple-system, sans-serif' }}>%</span>
+            </div>
+            <Text type="secondary" style={{ fontSize: '15px', fontWeight: 600 }}>Completed</Text>
           </div>
         </div>
       </div>
@@ -197,7 +249,7 @@ const Profile = () => {
             >
               <Space size="large">
                 <div style={{ color: 'var(--primary-orange)' }}>{item.icon}</div>
-                <Text style={{ fontWeight: 500 }}>{item.label}</Text>
+                <Text style={{ fontWeight: 500, fontSize: 'var(--font-size-description)' }}>{item.label}</Text>
               </Space>
             </List.Item>
           )}
@@ -209,7 +261,7 @@ const Profile = () => {
         type="text" danger block
         icon={<LogOut size={18} />}
         onClick={() => setLogoutOpen(true)}
-        style={{ marginTop: '20px', height: '50px', background: 'rgba(255,77,79,0.05)', borderRadius: '12px', cursor: 'pointer' }}
+        style={{ marginTop: '20px', height: '50px', background: 'rgba(255,77,79,0.05)', borderRadius: '12px', cursor: 'pointer', fontSize: '16px', fontWeight: 700 }}
       >
         Logout
       </Button>
@@ -223,14 +275,72 @@ const Profile = () => {
         title="Edit Profile"
         open={editProfileOpen}
         onOk={handleEditProfile}
-        onCancel={() => setEditProfileOpen(false)}
+        onCancel={() => {
+          setEditProfileOpen(false);
+          setPhotoPreview(userAvatar);
+        }}
         okText="Save"
         okButtonProps={{ style: { background: 'var(--primary-orange)', border: 'none' } }}
       >
         <Form form={editForm} layout="vertical" style={{ marginTop: 16 }}>
-          <Form.Item label="Profile Photo URL" name="profilePhotoUrl">
-            <Input placeholder="Paste image URL here (optional)" style={{ borderRadius: 8 }} />
+          <Form.Item name="profilePhotoUrl" hidden>
+            <Input />
           </Form.Item>
+
+          {/* WhatsApp-style Gallery Photo Picker */}
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', marginBottom: 20 }}>
+            <input
+              ref={modalFileInputRef}
+              type="file"
+              accept="image/*"
+              onChange={handleGalleryPhotoChange}
+              style={{ display: 'none' }}
+            />
+            <div
+              role="button"
+              tabIndex={0}
+              aria-label="Choose profile photo from gallery"
+              onClick={() => modalFileInputRef.current?.click()}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  modalFileInputRef.current?.click();
+                }
+              }}
+              style={{ position: 'relative', cursor: 'pointer', display: 'inline-block' }}
+            >
+              <Avatar
+                size={96}
+                src={photoPreview || userAvatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${userName}`}
+                style={{ border: '3px solid #fff', boxShadow: 'var(--neu-shadow-sm)' }}
+              />
+              <span
+                style={{
+                  position: 'absolute',
+                  right: 0,
+                  bottom: 0,
+                  width: 34,
+                  height: 34,
+                  borderRadius: '50%',
+                  background: 'var(--primary-orange)',
+                  border: '3px solid #fff',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  boxShadow: '0 2px 8px rgba(0,0,0,0.18)',
+                }}
+              >
+                <Camera size={16} color="#ffffff" />
+              </span>
+            </div>
+            <Text
+              onClick={() => modalFileInputRef.current?.click()}
+              style={{ marginTop: 10, fontSize: 13, fontWeight: 600, color: 'var(--primary-orange)', cursor: 'pointer' }}
+            >
+              Choose from Gallery
+            </Text>
+          </div>
+
           <Form.Item label="Username" name="username" rules={[{ required: true, message: 'Enter username' }]}>
             <Input placeholder="Enter username" style={{ borderRadius: 8 }} />
           </Form.Item>
@@ -239,6 +349,17 @@ const Profile = () => {
           </Form.Item>
         </Form>
       </Modal>
+
+      <PhotoCropModal
+        open={!!cropImageSrc}
+        imageSrc={cropImageSrc}
+        onCancel={() => setCropImageSrc(null)}
+        onApply={(dataUrl) => {
+          setPhotoPreview(dataUrl);
+          editForm.setFieldsValue({ profilePhotoUrl: dataUrl });
+          setCropImageSrc(null);
+        }}
+      />
 
       {/* Change Password Modal */}
       <Modal
@@ -249,41 +370,131 @@ const Profile = () => {
         okText="Change Password"
         okButtonProps={{ style: { background: 'var(--primary-orange)', border: 'none' } }}
       >
-        <Form form={passwordForm} layout="vertical" style={{ marginTop: 16 }}>
-          <Form.Item label="Current Password" name="currentPassword" rules={[{ required: true, message: 'Enter current password' }]}>
-            <Input.Password placeholder="Current password" style={{ borderRadius: 8 }} />
-          </Form.Item>
-          <Form.Item label="New Password" name="newPassword" rules={[{ required: true, message: 'Enter new password' }]}>
-            <Input.Password placeholder="New password" style={{ borderRadius: 8 }} />
-          </Form.Item>
-          <Form.Item label="Confirm New Password" name="confirmPassword" rules={[{ required: true, message: 'Confirm new password' }]}>
-            <Input.Password placeholder="Confirm password" style={{ borderRadius: 8 }} />
-          </Form.Item>
+        <Form form={passwordForm} layout="vertical" size="large" requiredMark={false} style={{ marginTop: 16 }}>
+          {[
+            { name: 'currentPassword', label: 'Current Password', placeholder: 'Current password', message: 'Enter current password' },
+            { name: 'newPassword', label: 'New Password', placeholder: 'New password', message: 'Enter new password' },
+            { name: 'confirmPassword', label: 'Confirm New Password', placeholder: 'Confirm password', message: 'Confirm new password' },
+          ].map((field) => (
+            <Form.Item
+              key={field.name}
+              label={<span style={{ fontSize: '15px', fontWeight: 700, color: 'var(--text-dark)' }}>{field.label}</span>}
+              name={field.name}
+              rules={[{ required: true, message: field.message }]}
+              style={{ marginBottom: '14px' }}
+            >
+              <Input.Password
+                prefix={
+                  <span style={{
+                    width: '30px',
+                    height: '30px',
+                    borderRadius: '50%',
+                    background: 'var(--primary-orange)',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    marginRight: '8px',
+                    flexShrink: 0,
+                  }}>
+                    <Lock size={15} color="#ffffff" />
+                  </span>
+                }
+                iconRender={(visible) => (
+                  <span
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      width: '28px',
+                      height: '28px',
+                      borderRadius: '50%',
+                      background: visible ? 'rgba(255, 140, 0, 0.12)' : 'transparent',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    {visible ? (
+                      <Eye size={18} color="var(--primary-orange)" strokeWidth={2.2} />
+                    ) : (
+                      <EyeOff size={18} color="var(--text-gray)" strokeWidth={2} />
+                    )}
+                  </span>
+                )}
+                placeholder={field.placeholder}
+                style={{
+                  height: '54px',
+                  fontSize: '17px',
+                  borderRadius: '999px',
+                  paddingLeft: '10px',
+                  paddingRight: '14px',
+                }}
+              />
+            </Form.Item>
+          ))}
         </Form>
       </Modal>
 
       {/* Achievements Modal */}
       <Modal
-        title="🏆 Achievements"
+        title={
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+            <Award size={20} color="var(--primary-orange)" />
+            <span>Achievements</span>
+          </span>
+        }
         open={achievementsOpen}
         onCancel={() => setAchievementsOpen(false)}
         footer={null}
       >
-        <div style={{ padding: '16px 0' }}>
+        <div style={{ padding: '12px 0' }}>
           {[
-            { icon: '🔥', label: 'Current Streak', value: `${streakDays} Days`, color: 'var(--primary-orange)' },
-            { icon: '⚔️', label: 'Total Deals', value: totalDeals, color: '#007bff' },
-            { icon: '✅', label: 'Completion Rate', value: `${completionRate}%`, color: '#52c41a' },
+            {
+              icon: <Flame size={22} color="var(--primary-orange)" />,
+              iconBg: 'rgba(255, 140, 0, 0.12)',
+              label: 'Current Streak',
+              value: `${streakDays} Days`,
+              color: 'var(--primary-orange)',
+            },
+            {
+              icon: <Swords size={22} color="var(--secondary-blue)" />,
+              iconBg: 'rgba(0, 123, 255, 0.12)',
+              label: 'Total Deals',
+              value: totalDeals,
+              color: 'var(--secondary-blue)',
+            },
+            {
+              icon: <CheckCircle2 size={22} color="#52c41a" />,
+              iconBg: 'rgba(82, 196, 26, 0.12)',
+              label: 'Completion Rate',
+              value: (
+                <>
+                  {completionRate}
+                  <span style={{ fontFamily: 'system-ui, -apple-system, sans-serif' }}>%</span>
+                </>
+              ),
+              color: '#52c41a',
+            },
           ].map((item, i) => (
             <div key={i} style={{
-              display: 'flex', alignItems: 'center', gap: 16,
+              display: 'flex', alignItems: 'center', gap: 14,
               padding: '14px 16px', marginBottom: 10,
-              background: '#fafafa', borderRadius: 12,
-              border: '1px solid #f0f0f0'
+              background: 'var(--neu-surface)', borderRadius: 16,
+              border: 'var(--neu-border)',
+              boxShadow: 'var(--neu-shadow-sm)',
             }}>
-              <span style={{ fontSize: 28 }}>{item.icon}</span>
+              <div style={{
+                width: 44,
+                height: 44,
+                borderRadius: 12,
+                background: item.iconBg,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                flexShrink: 0,
+              }}>
+                {item.icon}
+              </div>
               <div style={{ flex: 1 }}>
-                <Text style={{ fontWeight: 600, color: '#1e293b' }}>{item.label}</Text>
+                <Text style={{ fontWeight: 700, fontSize: 'var(--font-size-subheading)', color: 'var(--text-dark)' }}>{item.label}</Text>
               </div>
               <Text style={{ fontWeight: 900, fontSize: 18, color: item.color }}>{item.value}</Text>
             </div>
@@ -293,38 +504,26 @@ const Profile = () => {
 
       {/* Settings Modal */}
       <Modal
-        title="⚙️ Settings"
+        title={
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+            <Settings size={20} color="var(--primary-orange)" />
+            <span>Settings</span>
+          </span>
+        }
         open={settingsOpen}
         onCancel={() => setSettingsOpen(false)}
         footer={null}
       >
         <div style={{ padding: '16px 0' }}>
-          {/* Dark Mode */}
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '14px 0', borderBottom: '1px solid #f0f0f0' }}>
-            <Text style={{ fontWeight: 500 }}>🌙 Dark Mode</Text>
-            <Switch size="small" onChange={(checked) => {
-              document.body.style.background = checked ? '#1a1a1a' : '';
-              document.body.style.color = checked ? '#fff' : '';
-            }} />
-          </div>
-
-          {/* Language */}
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '14px 0', borderBottom: '1px solid #f0f0f0' }}>
-            <Text style={{ fontWeight: 500 }}>🌐 Language</Text>
-            <Text type="secondary">English</Text>
-          </div>
-
           {/* Delete Account */}
-          <div style={{ marginTop: 20 }}>
-            <Button
-              danger block
-              icon={<Trash2 size={16} />}
-              onClick={() => { setSettingsOpen(false); setDeleteAccountOpen(true); }}
-              style={{ borderRadius: 10, height: 44 }}
-            >
-              Delete Account
-            </Button>
-          </div>
+          <Button
+            danger block
+            icon={<Trash2 size={16} />}
+            onClick={() => { setSettingsOpen(false); setDeleteAccountOpen(true); }}
+            style={{ borderRadius: 12, height: 48, fontSize: 16, fontWeight: 700 }}
+          >
+            Delete Account
+          </Button>
         </div>
       </Modal>
 
@@ -332,26 +531,28 @@ const Profile = () => {
       <Modal
         title="Logout"
         open={logoutOpen}
+        centered
         onOk={handleLogout}
         onCancel={() => setLogoutOpen(false)}
         okText="Yes, Logout"
         cancelText="Cancel"
         okButtonProps={{ danger: true }}
       >
-        <Text>Are you sure you want to logout?</Text>
+        <Text style={{ fontSize: 'var(--font-size-description)' }}>Are you sure you want to logout?</Text>
       </Modal>
 
       {/* Delete Account Confirm Modal */}
       <Modal
-        title="⚠️ Delete Account"
+        title="Delete Account"
         open={deleteAccountOpen}
+        centered
         onOk={handleDeleteAccount}
         onCancel={() => setDeleteAccountOpen(false)}
         okText="Yes, Delete"
         cancelText="Cancel"
         okButtonProps={{ danger: true }}
       >
-        <Text>Are you sure? This action is permanent and cannot be undone.</Text>
+        <Text style={{ fontSize: 'var(--font-size-description)' }}>Are you sure? This action is permanent and cannot be undone.</Text>
       </Modal>
 
     </div>

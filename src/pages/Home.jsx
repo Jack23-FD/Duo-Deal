@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import api from '../utils/api';
-import { Typography, Avatar, Badge, Space } from 'antd';
+import { Typography, Avatar, Badge, Space, message } from 'antd';
 import { Flame, Target, Bell, Search, TrendingUp, MoreHorizontal, Swords } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import dayjs from 'dayjs';
+import PageSkeleton from '../components/PageSkeleton';
+import StatusBadge from '../components/StatusBadge';
 
 const { Title, Text } = Typography;
 
@@ -20,8 +22,9 @@ const getUserProgress = (dailyProgress, dateStr, username, taskId) => {
   return !!dayData[matchedKey]?.[taskId];
 };
 
-const HomeTaskRow = ({ title, time, completed }) => (
+const HomeTaskRow = ({ title, time, completed, onToggle }) => (
   <div
+    onClick={onToggle}
     style={{
       display: 'flex',
       alignItems: 'center',
@@ -33,6 +36,7 @@ const HomeTaskRow = ({ title, time, completed }) => (
       marginBottom: 10,
       boxShadow: '0 2px 12px rgba(0,0,0,0.04)',
       transition: 'all 0.2s',
+      cursor: onToggle ? 'pointer' : 'default',
     }}
   >
     <div style={{ flex: 1, minWidth: 0 }}>
@@ -45,6 +49,9 @@ const HomeTaskRow = ({ title, time, completed }) => (
         display: 'block'
       }}>{title}</span>
       <p style={{ margin: 0, fontSize: 12, color: 'var(--text-gray)', marginTop: 2 }}>{time}</p>
+    </div>
+    <div style={{ flexShrink: 0 }}>
+      <StatusBadge completed={completed} />
     </div>
   </div>
 );
@@ -85,82 +92,159 @@ const getDuelCompletions = (duel) => {
   };
 };
 
-const VSBattleCard = ({ challenger, opponent, challengerRate, opponentRate }) => (
+const VSBattleCard = ({ dealName, challenger, opponent, challengerRate, opponentRate }) => (
   <div style={{
     width: '100%',
     minWidth: '280px',
     height: '140px',
     borderRadius: '20px',
     overflow: 'hidden',
-    display: 'flex',
     boxShadow: '0 6px 18px rgba(0,0,0,0.05)',
     border: '1px solid rgba(0,0,0,0.04)',
     position: 'relative',
     flexShrink: 0,
     scrollSnapAlign: 'start'
   }}>
-    {/* Left Half - Challenger (Blue bg) */}
-    <div style={{
-      flex: 1,
-      background: 'linear-gradient(135deg, #007bff 0%, #00c6ff 100%)',
-      padding: '16px',
-      display: 'flex',
-      flexDirection: 'column',
-      justifyContent: 'center',
-      alignItems: 'center',
-      color: 'white',
-      textAlign: 'center'
-    }}>
-      <div style={{ fontSize: '15px', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-        {challenger}
+    {dealName && (
+      <div style={{
+        position: 'absolute',
+        top: '10px',
+        left: '50%',
+        transform: 'translateX(-50%)',
+        zIndex: 12,
+        background: 'rgba(255, 255, 255, 0.94)',
+        color: 'var(--text-dark)',
+        padding: '3px 12px',
+        borderRadius: '99px',
+        fontSize: '11px',
+        fontWeight: 800,
+        letterSpacing: '0.3px',
+        boxShadow: '0 2px 8px rgba(0,0,0,0.12)',
+        maxWidth: '72%',
+        whiteSpace: 'nowrap',
+        overflow: 'hidden',
+        textOverflow: 'ellipsis',
+      }}>
+        {dealName}
       </div>
-      <div style={{ fontSize: '24px', fontWeight: 900, marginTop: '6px', color: '#fff', textShadow: '0 2px 4px rgba(0,0,0,0.15)' }}>
-        {challengerRate}%
-      </div>
-    </div>
-
-    {/* Center VS circle */}
+    )}
+    {/* Left Half - Challenger (Blue diagonal) */}
     <div style={{
       position: 'absolute',
-      top: '50%',
-      left: '50%',
-      transform: 'translate(-50%, -50%)',
-      width: '40px',
-      height: '40px',
-      borderRadius: '50%',
-      background: 'linear-gradient(135deg, #e2e8f0 0%, #cbd5e1 100%)',
+      inset: 0,
+      background: 'linear-gradient(135deg, #007bff 0%, #00c6ff 100%)',
+      clipPath: 'polygon(0 0, 56% 0, 44% 100%, 0 100%)',
       display: 'flex',
       alignItems: 'center',
-      justifyContent: 'center',
-      color: '#475569',
-      fontWeight: 900,
-      fontSize: '13px',
-      boxShadow: '0 3px 8px rgba(0,0,0,0.15)',
-      border: '3px solid white',
-      zIndex: 10
+      color: 'white'
     }}>
-      VS
+      <div style={{
+        width: '44%',
+        padding: '16px 6px 16px 14px',
+        display: 'flex',
+        flexDirection: 'column',
+        justifyContent: 'center',
+        alignItems: 'center',
+        textAlign: 'center'
+      }}>
+        <div style={{ fontSize: '15px', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+          {challenger}
+        </div>
+        <div style={{ fontSize: '24px', fontWeight: 900, marginTop: '6px', color: '#fff', textShadow: '0 2px 4px rgba(0,0,0,0.15)' }}>
+          {challengerRate}<span style={{ fontFamily: 'system-ui, -apple-system, sans-serif' }}>%</span>
+        </div>
+      </div>
     </div>
 
-    {/* Right Half - Opponent (Orange bg) */}
+    {/* Right Half - Opponent (Orange diagonal) */}
     <div style={{
-      flex: 1,
+      position: 'absolute',
+      inset: 0,
       background: 'linear-gradient(135deg, #ff8c00 0%, #ffb347 100%)',
-      padding: '16px',
+      clipPath: 'polygon(56% 0, 100% 0, 100% 100%, 44% 100%)',
       display: 'flex',
-      flexDirection: 'column',
-      justifyContent: 'center',
       alignItems: 'center',
-      color: 'white',
-      textAlign: 'center'
+      justifyContent: 'flex-end',
+      color: 'white'
     }}>
-      <div style={{ fontSize: '15px', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-        {opponent}
-      </div>
-      <div style={{ fontSize: '24px', fontWeight: 900, marginTop: '6px', color: '#fff', textShadow: '0 2px 4px rgba(0,0,0,0.15)' }}>
-        {opponentRate}%
+      <div style={{
+        width: '44%',
+        padding: '16px 14px 16px 6px',
+        display: 'flex',
+        flexDirection: 'column',
+        justifyContent: 'center',
+        alignItems: 'center',
+        textAlign: 'center'
+      }}>
+        <div style={{ fontSize: '15px', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+          {opponent}
+        </div>
+        <div style={{ fontSize: '24px', fontWeight: 900, marginTop: '6px', color: '#fff', textShadow: '0 2px 4px rgba(0,0,0,0.15)' }}>
+          {opponentRate}<span style={{ fontFamily: 'system-ui, -apple-system, sans-serif' }}>%</span>
+        </div>
       </div>
     </div>
+
+    {/* Center Pixel-Glitch VS (swapped orange V on blue, blue S on orange) */}
+    <svg
+      viewBox="0 0 140 140"
+      aria-hidden="true"
+      style={{
+        position: 'absolute',
+        left: '50%',
+        top: 0,
+        height: '100%',
+        width: '140px',
+        transform: 'translateX(-50%)',
+        pointerEvents: 'none',
+        zIndex: 10,
+        filter: 'drop-shadow(0 2px 6px rgba(0, 0, 0, 0.18))'
+      }}
+    >
+      {/* Left orange V + speed/pixel glitch */}
+      <g fill="#ff8c00">
+        <rect x="20" y="34" width="16" height="3" rx="1" />
+        <rect x="12" y="34" width="5" height="3" rx="1" />
+        <rect x="26" y="42" width="14" height="2.5" rx="1" />
+        <rect x="16" y="42" width="6" height="2.5" rx="1" />
+        <rect x="22" y="51" width="6" height="6" rx="1" />
+        <rect x="33" y="51" width="10" height="5" rx="1" />
+        <rect x="29" y="64" width="5" height="5" rx="1" />
+        <rect x="36" y="75" width="10" height="2.5" rx="1" />
+        <text
+          x="36"
+          y="78"
+          fontSize="54"
+          fontWeight="900"
+          fontStyle="italic"
+          fontFamily="system-ui, -apple-system, sans-serif"
+        >
+          V
+        </text>
+      </g>
+
+      {/* Right blue S + speed/pixel glitch */}
+      <g fill="#007bff">
+        <text
+          x="64"
+          y="102"
+          fontSize="54"
+          fontWeight="900"
+          fontStyle="italic"
+          fontFamily="system-ui, -apple-system, sans-serif"
+        >
+          S
+        </text>
+        <rect x="102" y="66" width="5" height="5" rx="1" />
+        <rect x="110" y="66" width="3" height="3" rx="1" />
+        <rect x="98" y="80" width="10" height="5" rx="1" />
+        <rect x="112" y="80" width="5" height="5" rx="1" />
+        <rect x="92" y="92" width="14" height="2.5" rx="1" />
+        <rect x="109" y="92" width="6" height="2.5" rx="1" />
+        <rect x="96" y="102" width="7" height="7" rx="1" />
+        <rect x="106" y="104" width="4" height="4" rx="1" />
+      </g>
+    </svg>
   </div>
 );
 
@@ -219,6 +303,7 @@ const Home = () => {
   }, [todayStr]);
 
   const [soloToday, setSoloToday] = useState([]);
+  const [loading, setLoading] = useState(true);
 
   const fetchSoloToday = useCallback(async () => {
     try {
@@ -230,8 +315,7 @@ const Home = () => {
   }, [todayStr]);
 
   useEffect(() => {
-    fetchSoloToday();
-    fetchActiveDuels();
+    Promise.all([fetchSoloToday(), fetchActiveDuels()]).finally(() => setLoading(false));
     window.addEventListener('activity_saved', fetchSoloToday);
     window.addEventListener('activity_saved', fetchActiveDuels);
     return () => {
@@ -332,13 +416,21 @@ const Home = () => {
     visible: { opacity: 1, y: 0 }
   };
 
+  if (loading) {
+    return (
+      <div className="page-container" style={{ background: 'var(--bg-gray)' }}>
+        <PageSkeleton variant="home" />
+      </div>
+    );
+  }
+
   return (
     <motion.div 
       initial="hidden"
       animate="visible"
       variants={containerVariants}
       className="page-container"
-      style={{ background: '#fafafa' }}
+      style={{ background: 'var(--bg-gray)' }}
     >
       {/* Premium Header */}
       <motion.div variants={itemVariants} style={{ 
@@ -351,20 +443,20 @@ const Home = () => {
         <Space size={16}>
           <div style={{ position: 'relative' }}>
             <Avatar size={50} src={userAvatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${userName}`} style={{ border: '2px solid white', boxShadow: '0 4px 10px rgba(0,0,0,0.1)' }} />
-            <div style={{ 
-              position: 'absolute', 
-              bottom: 0, 
-              right: 0, 
-              width: 14, 
-              height: 14, 
-              background: '#52c41a', 
-              borderRadius: '50%', 
-              border: '2px solid white' 
-            }} />
           </div>
           <div>
-            <Text style={{ fontSize: '14px', color: 'var(--text-gray)', fontWeight: 500 }}>GM, {userName}! 👋</Text>
-            <Title level={3} style={{ margin: 0, letterSpacing: '-0.5px' }}>Your Hub</Title>
+            <Title level={3} style={{ margin: 0, letterSpacing: '-0.5px' }}>
+              {(() => {
+                const hour = new Date().getHours();
+                if (hour >= 5 && hour < 12) return 'Good Morning';
+                if (hour >= 12 && hour < 17) return 'Good Afternoon';
+                if (hour >= 17 && hour < 21) return 'Good Evening';
+                return 'Good Night';
+              })()}
+            </Title>
+            <Text style={{ fontSize: 'var(--font-size-description)', color: 'var(--text-gray)', fontWeight: 500, display: 'block', marginTop: '2px' }}>
+              {userName}!
+            </Text>
           </div>
         </Space>
       </motion.div>
@@ -376,33 +468,39 @@ const Home = () => {
         gap: '16px', 
         marginBottom: '28px' 
       }}>
-        <div className="modern-card" style={{ 
+        <div style={{ 
           background: 'var(--gradient-orange)', 
-          padding: '20px', 
+          borderRadius: 'var(--radius-lg)',
+          boxShadow: 'var(--neu-shadow)',
+          border: '1px solid rgba(255, 255, 255, 0.35)',
+          padding: '22px 20px', 
           color: 'white',
           position: 'relative',
           overflow: 'hidden'
         }}>
-          <div style={{ position: 'absolute', right: '-10px', top: '-10px', opacity: 0.2 }}>
-            <Flame size={80} color="white" />
+          <div style={{ position: 'absolute', right: '10px', top: '65%', transform: 'translateY(-50%)', opacity: 0.2 }}>
+            <Flame size={48} color="white" />
           </div>
-          <Flame size={20} color="white" style={{ marginBottom: '8px' }} />
-          <div style={{ fontSize: '13px', opacity: 0.9, fontWeight: 500 }}>CURR. STREAK</div>
-          <div style={{ fontSize: '24px', fontWeight: 800 }}>{streakDays} Days</div>
+          <div style={{ fontSize: '15px', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px', position: 'relative', zIndex: 1 }}>CURRENT STREAK</div>
+          <div style={{ fontSize: '26px', fontWeight: 400, marginTop: '6px', position: 'relative', zIndex: 1 }}>{streakDays} Days</div>
         </div>
-        <div className="modern-card" style={{ 
+        <div style={{ 
           background: 'linear-gradient(135deg, #007bff 0%, #00c6ff 100%)', 
-          padding: '20px', 
+          borderRadius: 'var(--radius-lg)',
+          boxShadow: 'var(--neu-shadow)',
+          border: '1px solid rgba(255, 255, 255, 0.35)',
+          padding: '22px 20px', 
           color: 'white', 
           position: 'relative', 
           overflow: 'hidden'
         }}>
-          <div style={{ position: 'absolute', right: '-10px', top: '-10px', opacity: 0.2 }}>
-            <Target size={80} color="white" />
+          <div style={{ position: 'absolute', right: '10px', top: '65%', transform: 'translateY(-50%)', opacity: 0.2 }}>
+            <Target size={48} color="white" />
           </div>
-          <TrendingUp size={20} color="white" style={{ marginBottom: '8px' }} />
-          <div style={{ fontSize: '13px', opacity: 0.9, fontWeight: 500 }}>DAILY GOAL</div>
-          <div style={{ fontSize: '24px', fontWeight: 800 }}>{dailyGoalPercent}%</div>
+          <div style={{ fontSize: '15px', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px', position: 'relative', zIndex: 1 }}>DAILY GOAL</div>
+          <div style={{ fontSize: '26px', fontWeight: 400, marginTop: '6px', position: 'relative', zIndex: 1 }}>
+            {dailyGoalPercent}<span style={{ fontFamily: 'system-ui, -apple-system, sans-serif' }}>%</span>
+          </div>
         </div>
       </motion.div>
 
@@ -421,7 +519,7 @@ const Home = () => {
           <div
             onClick={() => navigate('/challenges')}
             style={{
-              background: 'white',
+              background: 'var(--neu-surface)',
               borderRadius: 24,
               padding: '32px 16px',
               display: 'flex',
@@ -429,8 +527,8 @@ const Home = () => {
               alignItems: 'center',
               justifyContent: 'center',
               textAlign: 'center',
-              boxShadow: '0 4px 20px rgba(0,0,0,0.05)',
-              border: '1px solid rgba(0,0,0,0.04)',
+              boxShadow: 'var(--neu-shadow-sm)',
+              border: 'var(--neu-border)',
               cursor: 'pointer',
               transition: 'all 0.2s ease-in-out'
             }}
@@ -473,6 +571,7 @@ const Home = () => {
               return (
                 <VSBattleCard
                   key={duel.id}
+                  dealName={duel.dealName}
                   challenger={challengerName}
                   opponent={opponentName}
                   challengerRate={challengerRate}
@@ -495,58 +594,62 @@ const Home = () => {
 
         {/* 📋 Solo Deal */}
         <div style={{ marginBottom: '24px' }}>
-          <h5 style={{ margin: '0 0 12px', fontSize: 15, fontWeight: 800, color: 'var(--text-dark)', display: 'flex', alignItems: 'center', gap: 6 }}>
-            <span>📋</span> Solo Deal
+          <h5 style={{ margin: '0 0 12px', fontSize: 'var(--font-size-subheading)', fontWeight: 800, color: 'var(--text-dark)' }}>
+            Solo Deal
           </h5>
           {soloToday.length === 0 ? (
-            <div style={{ textAlign: 'center', padding: '16px', background: 'white', borderRadius: '16px', border: '1px solid rgba(0,0,0,0.03)', marginBottom: '8px' }}>
-              <Text type="secondary" style={{ fontSize: '13px' }}>No personal habits planned.</Text>
+            <div style={{ textAlign: 'center', padding: '16px', background: 'var(--neu-surface)', borderRadius: '18px', border: 'var(--neu-border)', boxShadow: 'var(--neu-shadow-sm)', marginBottom: '8px' }}>
+              <Text type="secondary" style={{ fontSize: 'var(--font-size-description)' }}>No personal habits planned.</Text>
             </div>
           ) : (
-            <div style={{
-              background: '#fff',
-              borderRadius: 20,
-              padding: '16px 20px',
-              boxShadow: '0 4px 12px rgba(0,0,0,0.04)',
-              border: '1px solid rgba(0,0,0,0.05)',
-            }}>
-              <div style={{ fontSize: '14px', fontWeight: 800, color: 'var(--text-dark)', marginBottom: 12, display: 'flex', alignItems: 'center', gap: 6 }}>
-                <span>📋</span>
-                <span>Solo Habits</span>
-              </div>
-              <div>
-                {soloToday.map(task => (
-                  <HomeTaskRow 
-                    key={task.id}
-                    title={task.taskName}
-                    time={task.taskTime}
-                    completed={task.isCompleted}
-                  />
-                ))}
-              </div>
+            <div>
+              {soloToday.map(task => (
+                <HomeTaskRow
+                  key={task.id}
+                  title={task.taskName}
+                  time={task.taskTime}
+                  completed={task.isCompleted}
+                  onToggle={async () => {
+                    const prev = task.isCompleted;
+                    setSoloToday(list => list.map(t => t.id === task.id ? { ...t, isCompleted: !prev } : t));
+                    try {
+                      await api.patch(`/solo-tasks/${task.id}/complete`);
+                      window.dispatchEvent(new Event('activity_saved'));
+                    } catch {
+                      setSoloToday(list => list.map(t => t.id === task.id ? { ...t, isCompleted: prev } : t));
+                      message.error('Failed to toggle habit');
+                    }
+                  }}
+                />
+              ))}
             </div>
           )}
         </div>
 
         {/* ⚔️ Duo Deal */}
         <div>
-          <h5 style={{ margin: '0 0 12px', fontSize: 15, fontWeight: 800, color: 'var(--text-dark)', display: 'flex', alignItems: 'center', gap: 6 }}>
-            <span>⚔️</span> Duo Deal
+          <h5 style={{ margin: '0 0 12px', fontSize: 'var(--font-size-subheading)', fontWeight: 800, color: 'var(--text-dark)' }}>
+            Duo Deal
           </h5>
           {activeDuels.length === 0 ? (
-            <div style={{ textAlign: 'center', padding: '16px', background: 'white', borderRadius: '16px', border: '1px solid rgba(0,0,0,0.03)' }}>
-              <Text type="secondary" style={{ fontSize: '13px' }}>No active duel habits.</Text>
+            <div style={{ textAlign: 'center', padding: '16px', background: 'var(--neu-surface)', borderRadius: '18px', border: 'var(--neu-border)', boxShadow: 'var(--neu-shadow-sm)' }}>
+              <Text type="secondary" style={{ fontSize: 'var(--font-size-description)' }}>No active duel habits.</Text>
             </div>
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
               {activeDuels.map(duel => (
                 <div key={duel.id} style={{
-                  background: '#fff',
+                  background: 'var(--neu-surface)',
                   borderRadius: 20,
                   padding: '16px 20px',
-                  boxShadow: '0 4px 12px rgba(0,0,0,0.04)',
-                  border: '1px solid rgba(0,0,0,0.05)',
+                  boxShadow: 'var(--neu-shadow-sm)',
+                  border: 'var(--neu-border)',
                 }}>
+                  {duel.dealName && (
+                    <div style={{ fontSize: '15px', fontWeight: 800, color: 'var(--text-dark)', marginBottom: 4 }}>
+                      {duel.dealName}
+                    </div>
+                  )}
                   <div style={{ fontSize: '14px', fontWeight: 800, color: 'var(--text-dark)', marginBottom: 12, display: 'flex', alignItems: 'center', gap: 6 }}>
                     <span>{currentUsername}</span>
                     <Swords size={16} color="var(--primary-orange)" />
@@ -564,6 +667,15 @@ const Home = () => {
                           title={taskName}
                           time={taskTime || 'Anytime'}
                           completed={isCompleted}
+                          onToggle={async () => {
+                            try {
+                              await api.patch(`/duels/tasks/${task.id}/complete`, null, { params: { date: todayStr } });
+                              await fetchActiveDuels();
+                              window.dispatchEvent(new Event('activity_saved'));
+                            } catch {
+                              message.error('Failed to toggle duel task');
+                            }
+                          }}
                         />
                       );
                     })}

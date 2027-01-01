@@ -56,6 +56,17 @@ public class SoloTaskController {
         return ResponseEntity.ok(soloTaskService.toggleComplete(id, currentUser));
     }
 
+    @PutMapping("/{id}")
+    public ResponseEntity<SoloTaskResponse> updateSoloTask(
+            @PathVariable("id") Long id,
+            @Valid @RequestBody SoloTaskRequest request,
+            @AuthenticationPrincipal UserDetails userDetails
+    ) {
+        User currentUser = userRepository.findByUsername(userDetails.getUsername())
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+        return ResponseEntity.ok(soloTaskService.updateSoloTask(id, request, currentUser));
+    }
+
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteSoloTask(
             @PathVariable("id") Long id,

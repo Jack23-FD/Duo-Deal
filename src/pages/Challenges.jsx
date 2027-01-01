@@ -3,6 +3,7 @@ import { Typography, Card, Avatar, Space, Row, Col, Tag, Button, message } from 
 import { Swords, ClipboardList, Award, PlusCircle, ArrowLeft, Calendar, Flame, ChevronRight } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
+import PageSkeleton from '../components/PageSkeleton';
 import api from '../utils/api';
 import dayjs from 'dayjs';
 
@@ -20,15 +21,17 @@ const getUserProgress = (dailyProgress, dateStr, username, taskId) => {
 const Challenges = () => {
   const navigate = useNavigate();
   const [duelsList, setDuelsList] = useState([]);
+  const [statusFilter, setStatusFilter] = useState('active');
   const [selectedDuelId, setSelectedDuelId] = useState(null);
   const [selectedDuelProgress, setSelectedDuelProgress] = useState(null);
   const [activeTooltip, setActiveTooltip] = useState(null);
+  const [loading, setLoading] = useState(true);
 
   const getLoggedInUser = () => {
     try {
       const data = localStorage.getItem('user_profile');
       if (data) return JSON.parse(data);
-    } catch (e) {}
+    } catch (e) { }
     return null;
   };
   const loggedIn = getLoggedInUser();
@@ -37,10 +40,14 @@ const Challenges = () => {
   const fetchDuels = useCallback(async () => {
     try {
       const res = await api.get('/duels/my');
-      const activeFromApi = res.data.filter(d => d.status === 'ACTIVE');
-      setDuelsList(activeFromApi);
+      const relevantFromApi = (res.data || []).filter(
+        d => d.status === 'ACTIVE' || d.status === 'COMPLETED' || d.status === 'EXPIRED'
+      );
+      setDuelsList(relevantFromApi);
     } catch (err) {
-      console.error('Failed to fetch active duels from database:', err);
+      console.error('Failed to fetch duels from database:', err);
+    } finally {
+      setLoading(false);
     }
   }, [selectedDuelId]);
 
@@ -65,10 +72,17 @@ const Challenges = () => {
     }
   }, [selectedDuelId, fetchProgress]);
 
-  const activeDuels = duelsList;
-  
-  const selectedDuel = selectedDuelId 
-    ? activeDuels.find(d => d.id === selectedDuelId)
+  const isDuelExpired = (duel) =>
+    dayjs(duel.endDate).isBefore(dayjs(), 'day') ||
+    duel.status === 'COMPLETED' ||
+    duel.status === 'EXPIRED';
+
+  const activeDuelsList = duelsList.filter(d => !isDuelExpired(d));
+  const expiredDuelsList = duelsList.filter(d => isDuelExpired(d));
+  const filteredDuels = statusFilter === 'active' ? activeDuelsList : expiredDuelsList;
+
+  const selectedDuel = selectedDuelId
+    ? duelsList.find(d => d.id === selectedDuelId)
     : null;
 
   // Calculations for active selected duel
@@ -119,20 +133,20 @@ const Challenges = () => {
     const todayStr = dayjs().format('YYYY-MM-DD');
     const loggedInUser = getLoggedInUser();
     if (dateStr === todayStr && loggedInUser && username.toLowerCase() === loggedInUser.username.toLowerCase()) {
-      
+
       // Save old state for reversion on network error
       const oldProgress = selectedDuelProgress ? { ...selectedDuelProgress } : null;
-      
+
       // Calculate active status optimistically
       const currentVal = getUserProgress(selectedDuelProgress?.dailyProgress, dateStr, username, task.id);
-      
+
       const newVal = !currentVal;
-      
+
       // Duplicate structure cleanly
       const updatedProgress = JSON.parse(JSON.stringify(selectedDuelProgress || {}));
       if (!updatedProgress.dailyProgress) updatedProgress.dailyProgress = {};
       if (!updatedProgress.dailyProgress[dateStr]) updatedProgress.dailyProgress[dateStr] = {};
-      
+
       // Look up target key case-insensitively to set it
       const dayData = updatedProgress.dailyProgress[dateStr];
       let matchedKey = Object.keys(dayData).find(k => k.toLowerCase() === username.toLowerCase());
@@ -141,7 +155,7 @@ const Challenges = () => {
         matchedKey = username;
       }
       dayData[matchedKey][task.id] = newVal;
-      
+
       // Calculate new completion rate optimistically
       const totalPossibleTasks = totalDays * (selectedDuel.tasks || []).length;
       let completedCount = 0;
@@ -150,9 +164,9 @@ const Challenges = () => {
           completedCount++;
         }
       }
-      
+
       const newRate = totalPossibleTasks > 0 ? Math.round((completedCount / totalPossibleTasks) * 100) : 0;
-      
+
       // Apply correct rate updates based on actual database username mappings
       if (username === challengerName) {
         updatedProgress.challengerCompletionRate = newRate;
@@ -179,31 +193,33 @@ const Challenges = () => {
     }
   };
 
+  if (loading) {
+    return (
+      <div className="deals-page-container" style={{ background: 'var(--bg-gray)', minHeight: '100%', paddingBottom: '40px' }}>
+        <div className="page-content" style={{ padding: '0 8px' }}>
+          <PageSkeleton variant="challenges" />
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div className="deals-page-container" style={{ background: 'linear-gradient(135deg, #f8fafc 0%, #ffffff 100%)', minHeight: '100%', paddingBottom: '40px' }}>
-      
+    <div className="deals-page-container" style={{ background: 'var(--bg-gray)', minHeight: '100%', paddingBottom: '40px' }}>
+
       <div className="page-content" style={{ padding: '0 8px' }}>
-        
+
         {selectedDuel ? (
           <div>
             {/* Top Back Arrow & Title */}
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '16px 0 12px' }}>
-              <Button 
-                type="text" 
-                icon={<ArrowLeft size={20} />} 
+              <button
+                className="neu-icon-btn"
                 onClick={() => setSelectedDuelId(null)}
-                style={{ 
-                  background: 'white', 
-                  borderRadius: '50%', 
-                  boxShadow: '0 2px 8px rgba(0,0,0,0.04)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  width: '38px',
-                  height: '38px'
-                }}
-              />
-              <Text strong style={{ fontSize: '15px', color: '#475569', fontWeight: 600 }}>Back to Active Deals</Text>
+                aria-label="Back to deals"
+              >
+                <ArrowLeft size={20} color="var(--text-dark)" />
+              </button>
+              <Text strong style={{ fontSize: '15px', color: '#475569', fontWeight: 600 }}>Back</Text>
             </div>
 
             {/* Duo Challenge Detail Card */}
@@ -220,18 +236,9 @@ const Challenges = () => {
               }}
             >
               <div style={{ textAlign: 'center', marginBottom: '22px' }}>
-                <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', background: 'rgba(255, 140, 0, 0.08)', padding: '4px 12px', borderRadius: '20px', marginBottom: '8px' }}>
-                  <Swords size={12} color="var(--primary-orange)" />
-                  <span style={{ fontSize: '10px', color: '#7c2d12', fontWeight: 700, letterSpacing: '0.8px', textTransform: 'uppercase' }}>Habit Arena</span>
-                </div>
-                <h2 style={{ margin: '4px 0', fontWeight: 900, fontSize: '26px', color: '#0f172a', letterSpacing: '-0.5px' }}>Duo Progress</h2>
-                
-                {/* VS Badge — Blue & Orange Split (Always shows current user first) */}
-                <div style={{ display: 'inline-flex', borderRadius: '12px', overflow: 'hidden', fontWeight: 700, fontSize: '12px', boxShadow: '0 4px 12px rgba(0,0,0,0.05)', marginTop: '8px' }}>
-                  <span style={{ background: '#eff6ff', color: '#007bff', padding: '6px 14px' }}>{leftName}</span>
-                  <span style={{ background: '#f8fafc', color: '#64748b', padding: '6px 10px', borderLeft: '1px solid #e2e8f0', borderRight: '1px solid #e2e8f0' }}>VS</span>
-                  <span style={{ background: '#fff7ed', color: '#ff8c00', padding: '6px 14px' }}>{rightName}</span>
-                </div>
+                <h2 style={{ margin: '4px 0', fontWeight: 900, fontSize: '26px', color: '#0f172a', letterSpacing: '-0.5px' }}>
+                  {selectedDuel.dealName || 'Duo Progress'}
+                </h2>
               </div>
 
               {/* Premium Top Side-By-Side Rate Comparison Board */}
@@ -245,73 +252,60 @@ const Challenges = () => {
                 position: 'relative',
                 overflow: 'hidden'
               }}>
-                {/* Gradient divider line */}
-                <div style={{
-                  position: 'absolute',
-                  top: 0,
-                  left: '50%',
-                  transform: 'translateX(-50%)',
-                  height: '4px',
-                  width: '60px',
-                  background: 'linear-gradient(90deg, #007bff, #ff8c00)',
-                  borderRadius: '0 0 4px 4px'
-                }} />
-
                 <div style={{ display: 'flex', justifyContent: 'space-around', alignItems: 'center' }}>
-                  
+
                   {/* Left Column (Current User - Blue text) */}
                   <div style={{ textAlign: 'center', flex: 1, padding: '0 6px' }}>
-                    <div style={{ fontSize: '11px', fontWeight: 800, color: '#007bff', textTransform: 'uppercase', letterSpacing: '0.8px' }}>
+                    <div style={{ fontSize: 'var(--font-size-subheading)', fontWeight: 800, color: '#007bff', textTransform: 'uppercase', letterSpacing: '0.8px' }}>
                       {leftName}
                     </div>
                     <div style={{ fontSize: '36px', fontWeight: 900, color: '#007bff', margin: '2px 0', letterSpacing: '-1.5px' }}>
-                      {leftRate}%
+                      {leftRate}<span style={{ fontFamily: 'system-ui, -apple-system, sans-serif' }}>%</span>
                     </div>
-                    <div style={{ 
+                    <div style={{
                       display: 'inline-block',
-                      fontSize: '11px', 
-                      fontWeight: 700, 
+                      fontSize: '11px',
+                      fontWeight: 700,
                       color: leftDiff >= 0 ? '#16a34a' : '#dc2626',
                       background: leftDiff >= 0 ? 'rgba(22,163,74,0.08)' : 'rgba(220,38,38,0.08)',
                       padding: '2px 8px',
                       borderRadius: '99px'
                     }}>
-                      {leftDiff >= 0 ? `+${leftDiff}%` : `${leftDiff}%`}
+                      {leftDiff >= 0 ? `+${leftDiff}` : `${leftDiff}`}<span style={{ fontFamily: 'system-ui, -apple-system, sans-serif' }}>%</span>
                     </div>
                   </div>
 
-                  <div style={{ 
-                    width: '32px', 
-                    height: '32px', 
-                    borderRadius: '50%', 
-                    background: 'white', 
-                    boxShadow: '0 2px 8px rgba(0,0,0,0.04)',
-                    display: 'flex', 
-                    alignItems: 'center', 
-                    justifyContent: 'center',
-                    fontSize: '13px', 
-                    fontWeight: 900, 
-                    color: '#cbd5e1'
-                  }}>VS</div>
+                  <img
+                    src="/vs-emblem.png"
+                    alt="VS"
+                    style={{
+                      width: '98px',
+                      height: '98px',
+                      objectFit: 'contain',
+                      mixBlendMode: 'multiply',
+                      flexShrink: 0,
+                      userSelect: 'none',
+                    }}
+                  />
 
                   {/* Right Column (Opponent - Orange text) */}
                   <div style={{ textAlign: 'center', flex: 1, padding: '0 6px' }}>
-                    <div style={{ fontSize: '11px', fontWeight: 800, color: '#ff8c00', textTransform: 'uppercase', letterSpacing: '0.8px' }}>
+                    <div style={{ fontSize: 'var(--font-size-subheading)', fontWeight: 800, color: '#ff8c00', textTransform: 'uppercase', letterSpacing: '0.8px' }}>
                       {rightName}
                     </div>
                     <div style={{ fontSize: '36px', fontWeight: 900, color: '#ff8c00', margin: '2px 0', letterSpacing: '-1.5px' }}>
-                      {rightRate}%
+                      {rightRate}<span style={{ fontFamily: 'system-ui, -apple-system, sans-serif' }}>%</span>
                     </div>
-                    <div style={{ 
+                    <div style={{
                       display: 'inline-block',
-                      fontSize: '11px', 
-                      fontWeight: 700, 
+                      fontSize: '11px',
+                      fontWeight: 700,
                       color: leftDiff <= 0 ? '#16a34a' : '#dc2626',
                       background: leftDiff <= 0 ? 'rgba(22,163,74,0.08)' : 'rgba(220,38,38,0.08)',
                       padding: '2px 8px',
                       borderRadius: '99px'
                     }}>
-                      {leftDiff <= 0 ? `+${Math.abs(leftDiff)}%` : `-${leftDiff}%`}
+                      {leftDiff <= 0 ? `+${Math.abs(leftDiff)}` : `-${leftDiff}`}<span style={{ fontFamily: 'system-ui, -apple-system, sans-serif' }}>%</span>
                     </div>
                   </div>
 
@@ -325,15 +319,15 @@ const Challenges = () => {
                 paddingBottom: '8px',
                 marginBottom: '14px',
                 fontWeight: 700,
-                fontSize: '12px',
+                fontSize: '15px',
                 color: '#64748b',
                 alignItems: 'center'
               }}>
                 <div style={{ width: '80px', flexShrink: 0, paddingLeft: '4px' }}>DATE</div>
-                <div style={{ flex: 1, textAlign: 'center', color: '#007bff', fontWeight: 800, fontSize: '11px', letterSpacing: '0.5px' }}>
+                <div style={{ flex: 1, textAlign: 'center', color: '#007bff', fontWeight: 800, fontSize: '15px', letterSpacing: '0.5px' }}>
                   <span>{leftName.toUpperCase()}</span>
                 </div>
-                <div style={{ flex: 1, textAlign: 'center', color: '#ff8c00', fontWeight: 800, fontSize: '11px', letterSpacing: '0.5px' }}>
+                <div style={{ flex: 1, textAlign: 'center', color: '#ff8c00', fontWeight: 800, fontSize: '15px', letterSpacing: '0.5px' }}>
                   <span>{rightName.toUpperCase()}</span>
                 </div>
               </div>
@@ -346,7 +340,7 @@ const Challenges = () => {
                   const isPast = dayjs(dStr).isBefore(dayjs(todayStr), 'day');
                   const isFuture = dayjs(dStr).isAfter(dayjs(todayStr), 'day');
                   const formattedDate = dayjs(dStr).format('D/M/YY');
-                  
+
                   return (
                     <div key={dStr} style={{
                       display: 'flex',
@@ -358,14 +352,14 @@ const Challenges = () => {
                       borderBottom: isToday ? '1px solid rgba(255, 140, 0, 0.15)' : '1px dashed #f1f5f9'
                     }}>
                       {/* Date Column */}
-                      <div style={{ 
-                        width: '85px', 
-                        fontSize: '12px', 
-                        fontWeight: isToday ? 800 : 600, 
-                        color: isToday ? '#ff8c00' : '#475569', 
-                        flexShrink: 0 
+                      <div style={{
+                        width: '85px',
+                        fontSize: '12px',
+                        fontWeight: isToday ? 800 : 600,
+                        color: isToday ? '#ff8c00' : '#475569',
+                        flexShrink: 0
                       }}>
-                        {isToday ? `🔥 ${formattedDate}` : formattedDate}
+                        {formattedDate}
                       </div>
 
                       {/* Challenger/Left Checkboxes Column (Blue Accent) */}
@@ -395,7 +389,7 @@ const Challenges = () => {
                           };
 
                           return (
-                            <div 
+                            <div
                               key={`ch_${idx}`}
                               title={`${taskName} (${leftName})`}
                               style={{ position: 'relative', display: 'inline-block' }}
@@ -444,7 +438,7 @@ const Challenges = () => {
                                   cursor: 'default'
                                 }}>✗</div>
                               ) : isToday ? (
-                                <div 
+                                <div
                                   className="pulse-btn-blue"
                                   style={{
                                     width: 24,
@@ -453,7 +447,7 @@ const Challenges = () => {
                                     border: '1.5px solid rgba(0, 123, 255, 0.25)', // Extremely light soft blue border
                                     background: 'white',
                                     cursor: 'pointer',
-                                  }} 
+                                  }}
                                 />
                               ) : (
                                 <div style={{
@@ -535,7 +529,7 @@ const Challenges = () => {
                           };
 
                           return (
-                            <div 
+                            <div
                               key={`opp_${idx}`}
                               title={`${taskName} (${rightName})`}
                               style={{ position: 'relative', display: 'inline-block' }}
@@ -584,7 +578,7 @@ const Challenges = () => {
                                   cursor: 'default'
                                 }}>✗</div>
                               ) : isToday ? (
-                                <div 
+                                <div
                                   className="pulse-btn-orange"
                                   style={{
                                     width: 24,
@@ -593,7 +587,7 @@ const Challenges = () => {
                                     border: '1.5px solid rgba(255, 140, 0, 0.25)', // Extremely light soft orange border
                                     background: 'white',
                                     cursor: 'pointer',
-                                  }} 
+                                  }}
                                 />
                               ) : (
                                 <div style={{
@@ -658,43 +652,104 @@ const Challenges = () => {
           /* --- DUO CHALLENGE LIST VIEW (REDESIGNED FOR PREMIUM VISUALS) --- */
           <div>
             <div style={{ textAlign: 'center', margin: '24px 0 20px' }}>
-              <div style={{
-                width: '56px', height: '56px', borderRadius: '18px', background: 'linear-gradient(135deg, rgba(255,140,0,0.1), rgba(0,123,255,0.1))',
-                display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 12px',
-                boxShadow: '0 4px 12px rgba(0,0,0,0.02)'
-              }}>
-                <Swords size={24} color="var(--primary-orange)" />
-              </div>
-              <Title level={3} style={{ fontWeight: 900, margin: 0, color: '#0f172a', letterSpacing: '-0.5px' }}>Active Habit Deals</Title>
-              <Text type="secondary" style={{ fontSize: '13px', color: '#64748b' }}>Tap any active duel card to open the habit battlefield arena</Text>
+              <Title level={3} style={{ fontWeight: 900, margin: 0, color: '#0f172a', letterSpacing: '-0.5px' }}>
+                {statusFilter === 'active' ? 'Active Deals' : 'Expired Deals'}
+              </Title>
+              <Text type="secondary" style={{ fontSize: 'var(--font-size-description)', color: '#64748b' }}>
+                Tap any duel card to open the habit battlefield arena
+              </Text>
             </div>
 
-            {activeDuels.length === 0 ? (
+            {/* Active / Expired Filter Card */}
+            <div style={{
+              display: 'grid',
+              gridTemplateColumns: '1fr 1fr',
+              gap: '10px',
+              background: 'var(--neu-surface)',
+              padding: '6px',
+              borderRadius: '16px',
+              border: 'var(--neu-border)',
+              boxShadow: 'var(--neu-shadow-sm)',
+              marginBottom: '20px',
+            }}>
+              {[
+                { key: 'active', label: `Active (${activeDuelsList.length})` },
+                { key: 'expired', label: `Expired (${expiredDuelsList.length})` },
+              ].map((tab) => {
+                const isSelected = statusFilter === tab.key;
+                return (
+                  <button
+                    key={tab.key}
+                    type="button"
+                    onClick={() => setStatusFilter(tab.key)}
+                    style={{
+                      position: 'relative',
+                      padding: '10px 12px',
+                      borderRadius: '12px',
+                      border: 'none',
+                      outline: 'none',
+                      background: 'transparent',
+                      color: isSelected ? '#ffffff' : 'var(--text-dark)',
+                      fontWeight: 700,
+                      fontSize: '14px',
+                      cursor: 'pointer',
+                      transition: 'color 0.2s ease',
+                      fontFamily: 'inherit',
+                    }}
+                  >
+                    {isSelected && (
+                      <motion.div
+                        layoutId="deals-filter-pill"
+                        transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                        style={{
+                          position: 'absolute',
+                          inset: 0,
+                          borderRadius: '12px',
+                          background: 'var(--gradient-orange)',
+                          boxShadow: 'var(--neu-shadow-orange)',
+                          zIndex: 0,
+                        }}
+                      />
+                    )}
+                    <span style={{ position: 'relative', zIndex: 1 }}>{tab.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {filteredDuels.length === 0 ? (
               <Card className="modern-card" style={{ textAlign: 'center', padding: '50px 24px', border: '1px solid rgba(0,0,0,0.02)', borderRadius: '24px' }}>
-                <div style={{ 
+                <div style={{
                   width: '64px', height: '64px', borderRadius: '50%', background: 'rgba(255, 140, 0, 0.08)',
                   display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 18px'
                 }}>
                   <Swords size={28} color="var(--primary-orange)" />
                 </div>
-                <Title level={4} style={{ fontWeight: 800, margin: '0 0 8px', color: '#1e293b' }}>No Active Habit Deals</Title>
+                <Title level={4} style={{ fontWeight: 800, margin: '0 0 8px', color: '#1e293b' }}>
+                  {statusFilter === 'active' ? 'No Active Deals' : 'No Expired Deals'}
+                </Title>
                 <Text type="secondary" style={{ fontSize: '13px', display: 'block', marginBottom: '20px', lineHeight: 1.5 }}>
-                  Lock-in your daily habit routines by inviting a friend to a battle!
+                  {statusFilter === 'active'
+                    ? 'Lock-in your daily habit routines by inviting a friend to a battle!'
+                    : 'Your past and completed deals will appear here once their end date passes.'}
                 </Text>
-                <Button 
-                  type="primary" 
-                  onClick={() => navigate('/create')}
-                  style={{
-                    background: 'linear-gradient(135deg, #ff8c00, #ffb347)',
-                    border: 'none', borderRadius: '12px', height: '44px', fontWeight: 700, padding: '0 24px'
-                  }}
-                >
-                  Start New Duel ⚔️
-                </Button>
+                {statusFilter === 'active' && (
+                  <Button
+                    type="primary"
+                    onClick={() => navigate('/create')}
+                    style={{
+                      background: 'linear-gradient(135deg, #ff8c00, #ffb347)',
+                      border: 'none', borderRadius: '12px', height: '44px', fontWeight: 700, padding: '0 24px'
+                    }}
+                  >
+                    Start New Duel
+                  </Button>
+                )}
               </Card>
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-                {activeDuels.map((duel, index) => {
+                {filteredDuels.map((duel, index) => {
+                  const expired = isDuelExpired(duel);
                   // Determine names, always putting the current user on the left
                   const rawLeftName = duel.challengerName;
                   const rawRightName = duel.opponentName;
@@ -716,8 +771,8 @@ const Challenges = () => {
                   return (
                     <motion.div
                       key={duel.id}
-                      whileHover={{ scale: 1.02, y: -2 }}
-                      whileTap={{ scale: 0.98 }}
+                      whileHover={{ y: -2 }}
+                      whileTap={{ scale: 0.99 }}
                       onClick={() => setSelectedDuelId(duel.id)}
                       style={{ cursor: 'pointer' }}
                     >
@@ -731,89 +786,99 @@ const Challenges = () => {
                         overflow: 'hidden',
                         transition: 'all 0.2s ease'
                       }}>
-                        {/* Decorative subtle team colors gradient bar at top */}
-                        <div style={{
-                          position: 'absolute',
-                          top: 0,
-                          left: 0,
-                          right: 0,
-                          height: '4px',
-                          background: 'linear-gradient(90deg, #007bff 0%, #ff8c00 100%)'
-                        }} />
-
                         {/* Top row: Badges and Battle index (#Deal instead of Duel) */}
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
-                          <span style={{ 
-                            fontSize: '10px', 
-                            background: '#f1f5f9', 
-                            color: '#475569', 
-                            fontWeight: 700, 
-                            padding: '3px 8px', 
+                          <span style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            lineHeight: 1,
+                            fontSize: '12px',
+                            background: '#f1f5f9',
+                            color: '#475569',
+                            fontWeight: 700,
+                            padding: '6px 10px 4px',
                             borderRadius: '20px',
                             textTransform: 'uppercase',
                             letterSpacing: '0.5px'
                           }}>
-                            ⚔️ #Deal {index + 1}
+                            {duel.dealName || `Deal ${index + 1}`}
                           </span>
-                          
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                            <div style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#22c55e', boxShadow: '0 0 6px #22c55e' }} />
-                            <span style={{ fontSize: '10px', color: '#16a34a', fontWeight: 700, textTransform: 'uppercase' }}>Active</span>
-                          </div>
+
+                          <span style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            lineHeight: 1,
+                            fontSize: '12px',
+                            color: expired ? '#dc2626' : '#16a34a',
+                            background: expired ? 'rgba(239, 68, 68, 0.1)' : 'rgba(34, 197, 94, 0.1)',
+                            border: expired ? '1px solid rgba(239, 68, 68, 0.25)' : '1px solid rgba(34, 197, 94, 0.25)',
+                            padding: '6px 10px 4px',
+                            borderRadius: '99px',
+                            fontWeight: 700,
+                            textTransform: 'uppercase',
+                          }}>
+                            {expired ? 'Expired' : 'Active'}
+                          </span>
                         </div>
 
-                        {/* Middle row: Fighter details and VS emblem (Challenger/Opponent labels removed) */}
-                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
-                          
-                          {/* Current User always first */}
-                          <div style={{ flex: 1, textAlign: 'left' }}>
-                            <Text strong style={{ fontSize: '14px', color: '#0f172a', display: 'block', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                        {/* Middle row: Illustrator VS Banner with player names overlaid */}
+                        <div style={{ position: 'relative', width: '100%', margin: '4px 0' }}>
+                          <img
+                            src="/vs-banner.png"
+                            alt={`${dispLeftName} vs ${dispRightName}`}
+                            style={{
+                              width: '100%',
+                              height: 'auto',
+                              display: 'block',
+                              mixBlendMode: 'multiply',
+                              userSelect: 'none',
+                            }}
+                          />
+                          <div style={{
+                            position: 'absolute',
+                            left: '5%',
+                            top: '50%',
+                            transform: 'translateY(-50%)',
+                            width: '32%',
+                            textAlign: 'center',
+                            pointerEvents: 'none',
+                          }}>
+                            <Text strong style={{ fontSize: 'var(--font-size-subheading)', color: '#ffffff', display: 'block', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', textShadow: '0 1px 3px rgba(0,0,0,0.2)' }}>
                               {dispLeftName}
                             </Text>
                           </div>
-
-                          {/* VS Circle */}
-                          <div style={{ 
-                            width: '30px', 
-                            height: '30px', 
-                            borderRadius: '50%', 
-                            background: '#f8fafc', 
-                            border: '1px solid #e2e8f0',
-                            display: 'flex', 
-                            alignItems: 'center', 
-                            justifyContent: 'center',
-                            fontSize: '11px', 
-                            fontWeight: 900, 
-                            color: '#94a3b8',
-                            flexShrink: 0
+                          <div style={{
+                            position: 'absolute',
+                            right: '5%',
+                            top: '50%',
+                            transform: 'translateY(-50%)',
+                            width: '32%',
+                            textAlign: 'center',
+                            pointerEvents: 'none',
                           }}>
-                            VS
-                          </div>
-
-                          {/* Opponent */}
-                          <div style={{ flex: 1, textAlign: 'right' }}>
-                            <Text strong style={{ fontSize: '14px', color: '#0f172a', display: 'block', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                            <Text strong style={{ fontSize: 'var(--font-size-subheading)', color: '#ffffff', display: 'block', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', textShadow: '0 1px 3px rgba(0,0,0,0.2)' }}>
                               {dispRightName}
                             </Text>
                           </div>
-
                         </div>
 
                         {/* Dynamic Double Progress Bars */}
                         <div style={{ marginTop: '16px', background: '#f8fafc', padding: '12px', borderRadius: '16px', border: '1px solid #f1f5f9' }}>
                           {/* Left (Current User) Score */}
-                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '11px', marginBottom: '4px' }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '13px', marginBottom: '4px' }}>
                             <span style={{ color: '#475569', fontWeight: 600 }}>🔵 {dispLeftName} Rate</span>
-                            <span style={{ color: '#007bff', fontWeight: 800 }}>{dispLeftRate}%</span>
+                            <span style={{ color: '#007bff', fontWeight: 800 }}>{dispLeftRate}<span style={{ fontFamily: 'system-ui, -apple-system, sans-serif' }}>%</span></span>
                           </div>
                           <div style={{ height: '6px', background: '#e2e8f0', borderRadius: '99px', overflow: 'hidden', marginBottom: '10px' }}>
                             <div style={{ width: `${dispLeftRate}%`, height: '100%', background: 'linear-gradient(90deg, #007bff, #3b82f6)', borderRadius: '99px', transition: 'width 0.4s ease' }} />
                           </div>
 
                           {/* Right (Opponent) Score */}
-                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '11px', marginBottom: '4px' }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '13px', marginBottom: '4px' }}>
                             <span style={{ color: '#475569', fontWeight: 600 }}>🟠 {dispRightName} Rate</span>
-                            <span style={{ color: '#ff8c00', fontWeight: 800 }}>{dispRightRate}%</span>
+                            <span style={{ color: '#ff8c00', fontWeight: 800 }}>{dispRightRate}<span style={{ fontFamily: 'system-ui, -apple-system, sans-serif' }}>%</span></span>
                           </div>
                           <div style={{ height: '6px', background: '#e2e8f0', borderRadius: '99px', overflow: 'hidden' }}>
                             <div style={{ width: `${dispRightRate}%`, height: '100%', background: 'linear-gradient(90deg, #ff8c00, #f97316)', borderRadius: '99px', transition: 'width 0.4s ease' }} />
@@ -822,16 +887,16 @@ const Challenges = () => {
 
                         {/* Bottom action row: Date and Arena redirect link */}
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '16px', borderTop: '1px solid #f1f5f9', paddingTop: '12px' }}>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '4px', color: '#64748b', fontSize: '11px', fontWeight: 500 }}>
-                            <Calendar size={13} />
-                            <span>Ends {dayjs(duel.endDate).format('MMM DD')}</span>
+                          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', color: '#64748b', fontSize: '13px', fontWeight: 500, lineHeight: 1 }}>
+                            <Calendar size={14} style={{ flexShrink: 0, display: 'block' }} />
+                            <span style={{ lineHeight: 1, paddingTop: '4px', transform: 'translateY(3%)' }}>{expired ? 'Ended' : 'Ends'} {dayjs(duel.endDate).format('MMM DD')}</span>
                           </div>
-                          
+
                           <span style={{
                             display: 'inline-flex',
                             alignItems: 'center',
                             gap: '4px',
-                            fontSize: '11px',
+                            fontSize: '13px',
                             background: 'linear-gradient(135deg, rgba(255, 140, 0, 0.08) 0%, rgba(255, 140, 0, 0.15) 100%)',
                             color: 'var(--primary-orange)',
                             padding: '5px 12px',
@@ -855,7 +920,8 @@ const Challenges = () => {
       </div>
 
       {/* Embedded styles for pulse and keyframe animations */}
-      <style dangerouslySetInnerHTML={{ __html: `
+      <style dangerouslySetInnerHTML={{
+        __html: `
         @keyframes pulse-blue {
           0% { box-shadow: 0 0 0 0 rgba(0, 123, 255, 0.3); }
           70% { box-shadow: 0 0 0 6px rgba(0, 123, 255, 0); }

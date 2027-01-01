@@ -94,6 +94,21 @@ public class SoloTaskService {
     }
 
     @Transactional
+    public SoloTaskResponse updateSoloTask(Long taskId, SoloTaskRequest request, User user) {
+        SoloTask soloTask = soloTaskRepository.findById(taskId)
+                .orElseThrow(() -> new ResourceNotFoundException("Solo task not found with id: " + taskId));
+
+        if (!soloTask.getUser().getId().equals(user.getId())) {
+            throw new BadRequestException("You are not authorized to edit this task");
+        }
+
+        soloTask.setTaskName(request.getTaskName());
+        soloTask.setTaskTime(request.getTaskTime());
+        soloTaskRepository.save(soloTask);
+        return mapToResponse(soloTask);
+    }
+
+    @Transactional
     public void deleteSoloTask(Long taskId, User user) {
         SoloTask soloTask = soloTaskRepository.findById(taskId)
                 .orElseThrow(() -> new ResourceNotFoundException("Solo task not found with id: " + taskId));

@@ -1,14 +1,16 @@
 import { useState, useCallback, useEffect, memo } from 'react';
-import { DatePicker, message } from 'antd';
+import { DatePicker, Dropdown, Input, message, Modal } from 'antd';
 import { useNavigate } from 'react-router-dom';
 import dayjs from 'dayjs';
 import { motion } from 'framer-motion';
 import {
   CheckCircle2, Circle, Calendar, Plus, Trash2,
   Flame, Save, ChevronLeft, ChevronRight, Target,
-  X, Swords
+  X, Swords, MoreHorizontal, Pencil
 } from 'lucide-react';
 import api from '../utils/api';
+import PageSkeleton from '../components/PageSkeleton';
+import StatusBadge from '../components/StatusBadge';
 
 /* ─────────────────────────────────────────────
    Progress Ring SVG
@@ -39,30 +41,6 @@ const ProgressRing = ({ pct, size = 80, stroke = 7, colorA = '#ff8c00', colorB =
     </svg>
   );
 };
-
-/* ─────────────────────────────────────────────
-   Status Toggle Badge Helper
-   ───────────────────────────────────────────── */
-const StatusBadge = ({ completed }) => (
-  <div style={{
-    padding: '6px 12px',
-    borderRadius: 12,
-    fontSize: 12,
-    fontWeight: 800,
-    textTransform: 'uppercase',
-    letterSpacing: '0.5px',
-    background: completed ? '#52c41a' : '#ff4d4f',
-    color: '#fff',
-    border: `1.5px solid ${completed ? '#52c41a' : '#ff4d4f'}`,
-    textAlign: 'center',
-    minWidth: '100px',
-    boxShadow: completed ? '0 2px 8px rgba(82,196,26,0.15)' : '0 2px 8px rgba(255,77,79,0.15)',
-    transition: 'all 0.2s ease',
-  }}>
-    {completed ? 'Completed' : 'Incomplete'}
-  </div>
-);
-
 
 /* ─────────────────────────────────────────────
    Duo Task Row (for Duo Deal tasks - Felix only)
@@ -130,6 +108,11 @@ const Activity = () => {
   const [activeDuels, setActiveDuels] = useState([]);
   const [duoProgressMap, setDuoProgressMap] = useState({});
   const [loading, setLoading] = useState(true);
+  const [taskToDelete, setTaskToDelete] = useState(null);
+  const [taskToEdit, setTaskToEdit] = useState(null);
+  const [editTitle, setEditTitle] = useState('');
+  const [editTime, setEditTime] = useState('');
+  const [editSaving, setEditSaving] = useState(false);
 
   const fetchSoloTasks = useCallback(async () => {
     setLoading(true);
@@ -234,6 +217,30 @@ const Activity = () => {
     }
   }, [dateKey]);
 
+  const handleSaveEditTask = async () => {
+    if (!taskToEdit || !editTitle.trim()) {
+      messageApi.warning('Please enter a habit title.');
+      return;
+    }
+    setEditSaving(true);
+    try {
+      const res = await api.put(`/solo-tasks/${taskToEdit.id}`, {
+        taskName: editTitle.trim(),
+        taskTime: editTime.trim() || 'Anytime',
+        taskDate: dateKey,
+      });
+      setSoloTasks(prev => prev.map(t => t.id === taskToEdit.id ? res.data : t));
+      setTaskToEdit(null);
+      window.dispatchEvent(new Event('activity_saved'));
+      messageApi.success('Habit updated!');
+    } catch (err) {
+      console.error('Failed to update solo task:', err);
+      messageApi.error(err.response?.data?.message || 'Failed to update habit');
+    } finally {
+      setEditSaving(false);
+    }
+  };
+
   const addSoloTask = async () => {
     if (isPastDate) {
       messageApi.warning('Cannot assign tasks for past dates.');
@@ -292,36 +299,31 @@ const Activity = () => {
     : selectedDate.format('ddd, DD MMM YYYY');
 
   return (
-    <div className="page-container" style={{ background: '#fafafa', minHeight: '100%' }}>
+    <div className="page-container" style={{ background: 'var(--bg-gray)', minHeight: '100%' }}>
       {contextHolder}
-
-      {/* ── Header ── */}
-      <div style={{ marginBottom: 24 }}>
-        <h2 style={{ margin: '2px 0 0', fontSize: 26, fontWeight: 800, letterSpacing: '-0.5px' }}>
-          <span style={{ background: 'var(--gradient-orange)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>Activities</span>
-        </h2>
-      </div>
 
       {/* ── Date Navigator ── */}
       <div style={{
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          background: '#fff',
+          background: 'var(--neu-surface)',
           borderRadius: 20,
           padding: '12px 16px',
-          boxShadow: '0 4px 20px rgba(0,0,0,0.06)',
+          boxShadow: 'var(--neu-shadow-sm)',
           marginBottom: 20,
-          border: '1px solid rgba(0,0,0,0.05)'
+          border: 'var(--neu-border)'
         }}
       >
-        <button onClick={() => shiftDate(-1)} style={arrowBtn}>
-          <ChevronLeft size={20} color="var(--primary-orange)" />
+        <button className="neu-icon-btn" onClick={() => shiftDate(-1)}>
+          <ChevronLeft size={20} color="var(--text-dark)" />
         </button>
 
         <div style={{ textAlign: 'center' }}>
           <p style={{ margin: 0, fontSize: 18, fontWeight: 700, color: 'var(--text-dark)' }}>{dateLabel}</p>
           <DatePicker
+            className="activity-date-picker"
+            classNames={{ popup: { root: 'activity-centered-calendar' } }}
             value={selectedDate}
             onChange={(d) => {
               if (d) {
@@ -333,132 +335,48 @@ const Activity = () => {
             }}
             format="DD MMM YYYY"
             allowClear={false}
-            style={{
-              border: 'none', boxShadow: 'none', background: 'transparent',
-              padding: '2px 0', fontSize: 12
-            }}
+            inputReadOnly
+            suffixIcon={<Calendar size={14} color="var(--primary-orange)" />}
           />
         </div>
 
         <button
+          className="neu-icon-btn"
           onClick={() => shiftDate(1)}
           disabled={isToday}
-          style={{ ...arrowBtn, opacity: isToday ? 0.3 : 1 }}
+          style={{ opacity: isToday ? 0.3 : 1 }}
         >
-          <ChevronRight size={20} color="var(--primary-orange)" />
+          <ChevronRight size={20} color="var(--text-dark)" />
         </button>
       </div>
 
       {/* ── Progress Card (Combined progress percentage) ── */}
-      <div style={{
-          background: 'linear-gradient(135deg, #ff8c00 0%, #ffb347 50%, #007bff 150%)',
-          borderRadius: 24,
-          padding: '22px 24px',
-          color: '#fff',
-          marginBottom: 24,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          boxShadow: '0 8px 30px rgba(255,140,0,0.35)',
-          overflow: 'hidden',
-          position: 'relative',
-        }}
-      >
-        {/* bg decoration */}
-        <div style={{ position: 'absolute', right: -20, top: -20, opacity: 0.1 }}>
-          <Target size={120} color="white" />
-        </div>
-
-        <div>
-          <p style={{ margin: 0, fontSize: 12, fontWeight: 600, opacity: 0.85, letterSpacing: 1 }}>DAILY PROGRESS</p>
-          <h3 style={{ margin: '4px 0 8px', fontSize: 28, fontWeight: 800 }}>{pct}%</h3>
-          <div style={{ display: 'flex', gap: 12 }}>
-            <Chip icon={<CheckCircle2 size={13} />} label={`${done} Done`} />
-            <Chip icon={<Circle size={13} />} label={`${total - done} Left`} />
-          </div>
-          {total > 0 && (
-            <div style={{ marginTop: 14, width: 160, height: 6, background: 'rgba(255,255,255,0.25)', borderRadius: 99 }}>
-              <div
-                style={{ width: `${pct}%`, height: '100%', background: '#fff', borderRadius: 99 }}
-              />
-            </div>
-          )}
-        </div>
-
-        <div style={{ position: 'relative', zIndex: 1 }}>
-          <ProgressRing pct={pct} size={84} stroke={8} colorA="#fff" colorB="rgba(255,255,255,0.6)" />
-          <div style={{
-            position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%,-50%)',
-            textAlign: 'center'
-          }}>
-            <Flame size={22} color="#fff" />
-          </div>
-        </div>
-      </div>
-
-      {/* ── SECTION 1: 📋 Solo Deal ── */}
-      <div style={{
-          background: '#fff',
-          borderRadius: 24,
-          padding: '20px 16px',
-          boxShadow: '0 4px 20px rgba(0,0,0,0.05)',
-          marginBottom: 24,
-          border: '1px solid rgba(0,0,0,0.04)'
-        }}
-      >
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
+      {loading ? (
+        <PageSkeleton variant="activity" />
+      ) : (
+      <>
+      {/* ── SECTION 1: Solo Deal ── */}
+      <div style={{ marginBottom: 24 }}>
+        <div style={{ padding: '0 4px', marginBottom: 16 }}>
           <div>
-            <h4 style={{ margin: 0, fontWeight: 800, fontSize: 18, color: 'var(--text-dark)', display: 'flex', alignItems: 'center', gap: 6 }}>
-              <span>📋</span> Solo Deal
+            <h4 style={{ margin: 0, fontWeight: 800, fontSize: 'var(--font-size-heading)', color: 'var(--text-dark)' }}>
+              Solo Deal
             </h4>
-            <p style={{ margin: 0, fontSize: 12, color: 'var(--text-gray)' }}>
+            <p style={{ margin: 0, fontSize: 'var(--font-size-description)', color: 'var(--text-gray)' }}>
               {soloTotal === 0 ? 'No personal habits' : `${soloTotal} habit${soloTotal > 1 ? 's' : ''} planned`}
             </p>
           </div>
-          {!isPastDate && (
-            <button onClick={() => setAdding(a => !a)} style={addBtn}>
-              {adding ? <X size={18} /> : <Plus size={18} />}
-            </button>
-          )}
         </div>
 
-        {/* Add Task Form */}
-        {adding && !isPastDate && (
-          <div style={{ overflow: 'hidden', marginBottom: 14 }}>
-            <div style={{
-              background: '#fafafa', borderRadius: 16,
-              padding: 14, border: '1px dashed var(--primary-orange)'
-            }}>
-              <input
-                autoFocus
-                value={newTitle}
-                onChange={e => setNewTitle(e.target.value)}
-                onKeyDown={e => e.key === 'Enter' && addSoloTask()}
-                placeholder="Habit title..."
-                style={inputStyle}
-              />
-              <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
-                <input
-                  value={newTime}
-                  onChange={e => setNewTime(e.target.value)}
-                  placeholder="Time (e.g. 08:00 AM) — Optional"
-                  style={{ ...inputStyle, flex: 1 }}
-                />
-                <button onClick={addSoloTask} style={saveSmallBtn}>Add</button>
-              </div>
-            </div>
-          </div>
-        )}
-
         {/* Habits List */}
-        {soloTasks.length === 0 && (!adding || isPastDate) ? (
+        {soloTasks.length === 0 ? (
           <div style={{ textAlign: 'center', padding: '24px 0' }}>
             <p style={{ margin: 0, color: 'var(--text-gray)', fontSize: 14 }}>
               {isPastDate ? 'No personal habits recorded for this date' : 'No personal habits set for today'}
             </p>
             {!isPastDate && (
               <button
-                onClick={() => setAdding(true)}
+                onClick={() => navigate('/create?mode=solo')}
                 style={{ ...saveSmallBtn, marginTop: 12, padding: '8px 20px' }}
               >
                 + Add Habit
@@ -470,13 +388,14 @@ const Activity = () => {
             <div
               key={task.id}
               style={{
+                position: 'relative',
                 display: 'flex',
                 alignItems: 'center',
                 gap: 14,
                 background: task.isCompleted ? '#e5ffe5' : '#ffffff',
                 border: task.isCompleted ? '1px solid #52c41a' : '1px solid var(--border-gray)',
                 borderRadius: 16,
-                padding: '14px 16px',
+                padding: '22px 16px 14px 16px',
                 marginBottom: 10,
                 boxShadow: '0 2px 12px rgba(0,0,0,0.04)',
                 cursor: 'pointer',
@@ -496,17 +415,59 @@ const Activity = () => {
                 <p style={{ margin: 0, fontSize: 12, color: 'var(--text-gray)', marginTop: 2 }}>{task.taskTime}</p>
               </div>
 
+              {/* Three-dot Menu (Edit / Delete) */}
+              <div
+                onClick={e => e.stopPropagation()}
+                style={{ position: 'absolute', top: 6, right: 12, zIndex: 2 }}
+              >
+                <Dropdown
+                  trigger={['click']}
+                  placement="bottomRight"
+                  menu={{
+                    items: [
+                      {
+                        key: 'edit',
+                        label: 'Edit',
+                        icon: <Pencil size={14} />,
+                        onClick: () => {
+                          setTaskToEdit(task);
+                          setEditTitle(task.taskName || '');
+                          setEditTime(task.taskTime || '');
+                        },
+                      },
+                      {
+                        key: 'delete',
+                        label: 'Delete',
+                        danger: true,
+                        icon: <Trash2 size={14} />,
+                        onClick: () => setTaskToDelete(task),
+                      },
+                    ],
+                  }}
+                >
+                  <button
+                    type="button"
+                    aria-label="Habit options"
+                    style={{
+                      width: 28,
+                      height: 22,
+                      borderRadius: 8,
+                      border: 'none',
+                      background: 'transparent',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <MoreHorizontal size={18} color="var(--text-gray)" />
+                  </button>
+                </Dropdown>
+              </div>
+
               {/* Status Badge */}
               <div style={{ flexShrink: 0 }}>
                 <StatusBadge completed={task.isCompleted} />
-              </div>
-
-              {/* Delete */}
-              <div
-                onClick={e => { e.stopPropagation(); deleteSoloTask(task.id); }}
-                style={{ padding: 4, opacity: 0.4, transition: 'opacity 0.2s', marginLeft: 8 }}
-              >
-                <Trash2 size={16} color="#ff4d4f" />
               </div>
             </div>
           ))
@@ -516,10 +477,10 @@ const Activity = () => {
       {/* ── SECTION 2: ⚔️ Duo Deal (Vertically stacked, Felix only) ── */}
       <div style={{ marginBottom: 32 }}>
         <div style={{ padding: '0 4px', marginBottom: 16 }}>
-          <h4 style={{ margin: 0, fontWeight: 800, fontSize: 18, color: 'var(--text-dark)', display: 'flex', alignItems: 'center', gap: 6 }}>
-            <span>⚔️</span> Duo Deal
+          <h4 style={{ margin: 0, fontWeight: 800, fontSize: 'var(--font-size-heading)', color: 'var(--text-dark)' }}>
+            Duo Deal
           </h4>
-          <p style={{ margin: 0, fontSize: 12, color: 'var(--text-gray)' }}>
+          <p style={{ margin: 0, fontSize: 'var(--font-size-description)', color: 'var(--text-gray)' }}>
             {activeDuels.length === 0 ? 'No active duels' : `${activeDuels.length} active duel${activeDuels.length > 1 ? 's' : ''}`}
           </p>
         </div>
@@ -568,21 +529,34 @@ const Activity = () => {
                 }}>
                   {/* Duel Card Header */}
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 18 }}>
-                    <span style={{ fontSize: 15, fontWeight: 800, color: 'var(--text-dark)', display: 'flex', alignItems: 'center', gap: 6 }}>
-                      <span>{currentUsername}</span>
-                      <Swords size={18} color="var(--primary-orange)" />
-                      <span style={{ background: 'var(--gradient-orange)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
-                        {opponentDisplay}
+                    <div>
+                      {duel.dealName && (
+                        <div style={{ fontSize: 16, fontWeight: 800, color: 'var(--text-dark)', marginBottom: 4 }}>
+                          {duel.dealName}
+                        </div>
+                      )}
+                      <span style={{ fontSize: 15, fontWeight: 800, color: 'var(--text-dark)', display: 'flex', alignItems: 'center', gap: 6 }}>
+                        <span>{currentUsername}</span>
+                        <Swords size={18} color="var(--primary-orange)" />
+                        <span style={{ color: 'var(--text-dark)' }}>
+                          {opponentDisplay}
+                        </span>
                       </span>
-                    </span>
+                    </div>
                     <span style={{
                       fontSize: 11,
-                      background: 'linear-gradient(135deg, rgba(255,140,0,0.1), rgba(0,123,255,0.05))',
+                      background: 'var(--neu-surface)',
+                      border: 'var(--neu-border)',
+                      boxShadow: 'var(--neu-shadow-sm)',
                       color: 'var(--primary-orange)',
-                      padding: '4px 12px',
-                      borderRadius: 99,
+                      padding: '8px 12px 5px',
+                      borderRadius: 12,
                       fontWeight: 700,
-                      letterSpacing: '0.2px'
+                      letterSpacing: '0.2px',
+                      lineHeight: 1,
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
                     }}>
                       {Math.max(0, dayjs(duel.endDate).diff(selectedDate, 'day') + 1)} DAYS LEFT
                     </span>
@@ -633,7 +607,7 @@ const Activity = () => {
                     justifyContent: 'space-between',
                     alignItems: 'center'
                   }}>
-                    <span style={{ fontSize: 12, color: 'var(--text-gray)', fontWeight: 600 }}>
+                    <span style={{ fontSize: 12.6, color: 'var(--text-gray)', fontWeight: 600 }}>
                       Your Progress: <strong style={{ color: 'var(--primary-orange)' }}>{userDoneToday}/{duel.tasks.length}</strong> Completed
                     </span>
                   </div>
@@ -656,7 +630,7 @@ const Activity = () => {
               borderRadius: 20,
               background: saved[dateKey]
                 ? 'linear-gradient(135deg, #52c41a, #73d13d)'
-                : 'linear-gradient(135deg, #ff8c00, #ffb347)',
+                : 'var(--gradient-orange)',
               color: '#fff',
               fontSize: 16,
               fontWeight: 700,
@@ -667,18 +641,75 @@ const Activity = () => {
               gap: 10,
               boxShadow: saved[dateKey]
                 ? '0 8px 24px rgba(82,196,26,0.35)'
-                : '0 8px 24px rgba(255,140,0,0.4)',
+                : 'var(--neu-shadow-orange)',
               transition: 'all 0.1s ease',
               fontFamily: 'inherit'
             }}
         >
-          {saved[dateKey] ? (
-            <><CheckCircle2 size={20} /> Activity Saved!</>
-          ) : (
-            <><Save size={20} /> Save Activity</>
-          )}
+          {saved[dateKey] ? 'Activity Saved!' : 'Save Activity'}
         </button>
       </div>
+      </>
+      )}
+
+      {/* Edit Habit Modal */}
+      <Modal
+        title="Edit Habit"
+        open={!!taskToEdit}
+        onCancel={() => setTaskToEdit(null)}
+        onOk={handleSaveEditTask}
+        okText="Save"
+        cancelText="Cancel"
+        confirmLoading={editSaving}
+        centered
+      >
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginTop: 12 }}>
+          <div>
+            <span style={{ fontSize: 12, fontWeight: 700, color: '#64748b', display: 'block', marginBottom: 6 }}>
+              HABIT TITLE
+            </span>
+            <Input
+              value={editTitle}
+              onChange={(e) => setEditTitle(e.target.value)}
+              onPressEnter={handleSaveEditTask}
+              placeholder="Habit title..."
+            />
+          </div>
+          <div>
+            <span style={{ fontSize: 12, fontWeight: 700, color: '#64748b', display: 'block', marginBottom: 6 }}>
+              TIME (OPTIONAL)
+            </span>
+            <Input
+              value={editTime}
+              onChange={(e) => setEditTime(e.target.value)}
+              onPressEnter={handleSaveEditTask}
+              placeholder="e.g., 08:00 AM"
+            />
+          </div>
+        </div>
+      </Modal>
+
+      {/* Delete Confirmation Modal */}
+      <Modal
+        title="Delete Habit?"
+        open={!!taskToDelete}
+        onCancel={() => setTaskToDelete(null)}
+        onOk={async () => {
+          if (taskToDelete) {
+            await deleteSoloTask(taskToDelete.id);
+            setTaskToDelete(null);
+            messageApi.success('Habit deleted!');
+          }
+        }}
+        okText="Delete"
+        cancelText="Cancel"
+        okButtonProps={{ danger: true }}
+        centered
+      >
+        <p style={{ margin: '8px 0 0', color: 'var(--text-dark)' }}>
+          Are you sure you want to delete <strong>{taskToDelete?.taskName}</strong>?
+        </p>
+      </Modal>
     </div>
   );
 };
@@ -698,23 +729,31 @@ const arrowBtn = {
   width: 38,
   height: 38,
   borderRadius: 12,
-  // Updated to vibrant gradient background
-  background: 'linear-gradient(135deg, #ff7e5f, #feb47b)',
+  background: 'var(--neu-surface)',
+  border: 'var(--neu-border)',
+  boxShadow: 'var(--neu-shadow-sm)',
+  color: 'var(--text-dark)',
   cursor: 'pointer',
   display: 'flex',
   alignItems: 'center',
   justifyContent: 'center',
-  transition: 'all 0.1s',
+  transition: 'transform 0.15s ease, box-shadow 0.15s ease',
 };
 
 
 const addBtn = {
-  width: 38, height: 38, borderRadius: 12, border: 'none',
-  // Vibrant pink to yellow gradient for fast visual impact
-  background: 'linear-gradient(135deg, #ff4e50, #f9d423)',
-  color: '#fff', cursor: 'pointer',
-  display: 'flex', alignItems: 'center', justifyContent: 'center',
-  boxShadow: '0 4px 14px rgba(255,78,80,0.35)', transition: 'all 0.1s',
+  width: 38,
+  height: 38,
+  borderRadius: 12,
+  background: 'var(--neu-surface)',
+  border: 'var(--neu-border)',
+  boxShadow: 'var(--neu-shadow-sm)',
+  color: 'var(--text-dark)',
+  cursor: 'pointer',
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  transition: 'transform 0.15s ease, box-shadow 0.15s ease',
 };
 
 const saveSmallBtn = {

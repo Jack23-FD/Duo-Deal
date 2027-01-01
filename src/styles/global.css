@@ -1,5 +1,5 @@
 @import './variables.css';
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Special+Elite&display=swap');
 
 * {
   margin: 0;
@@ -11,7 +11,7 @@
 body {
   zoom: var(--app-zoom);
   font-family: var(--font-family);
-  background: linear-gradient(135deg, #fdfcfb 0%, #e2d1c3 100%);
+  background-color: var(--bg-gray);
   color: var(--text-dark);
   line-height: 1.5;
   overflow-x: hidden;
@@ -22,14 +22,18 @@ body {
   max-width: 500px;
   margin: 0 auto;
   min-height: var(--app-full-height);
-  background-color: var(--bg-white);
-  box-shadow: 0 0 20px rgba(0, 0, 0, 0.05);
+  background-color: var(--bg-gray);
+  border-left: 1px solid rgba(0, 0, 0, 0.08);
+  border-right: 1px solid rgba(0, 0, 0, 0.08);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.16);
   position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
 }
 
 h1, h2, h3, h4 {
+  font-family: var(--font-display);
   font-weight: 700;
 }
 
@@ -38,41 +42,198 @@ a {
   color: inherit;
 }
 
-/* Ant Design Customizations */
+/* Ant Design & Neumorphism 2.0 Customizations */
 .ant-btn-primary {
   background: var(--gradient-orange) !important;
-  border: none !important;
-  box-shadow: 0 4px 14px 0 rgba(255, 140, 0, 0.39);
+  border: 1px solid rgba(255, 255, 255, 0.45) !important;
+  box-shadow: var(--neu-shadow-orange) !important;
   height: 44px;
   border-radius: var(--radius-md) !important;
   font-weight: 600;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
 }
 
 .ant-btn-primary:hover {
-  opacity: 0.9;
+  opacity: 0.94;
   transform: translateY(-1px);
 }
 
-.ant-input {
-  border-radius: var(--radius-sm) !important;
-  padding: 10px 14px !important;
+.ant-btn-primary:active {
+  transform: translateY(1px);
+  box-shadow: inset 3px 3px 7px rgba(180, 90, 0, 0.3), inset -3px -3px 7px rgba(255, 215, 140, 0.45) !important;
+}
+
+.ant-input,
+.ant-input-affix-wrapper,
+.ant-picker {
+  border-radius: var(--radius-md) !important;
   background: var(--bg-gray) !important;
-  border: 1px solid var(--border-gray) !important;
+  border: 1px solid rgba(219, 219, 219, 0.65) !important;
+  box-shadow: var(--neu-inset) !important;
+  transition: box-shadow 0.2s ease, border-color 0.2s ease;
 }
 
-.ant-input:focus {
-  border-color: var(--primary-orange) !important;
-  box-shadow: 0 0 0 2px rgba(255, 140, 0, 0.1) !important;
+.ant-input {
+  padding: 10px 14px !important;
 }
 
-.modern-card {
-  background: white;
-  border-radius: var(--radius-lg);
-  padding: 32px 24px;
-  box-shadow: 0 10px 25px rgba(0,0,0,0.05), 0 5px 10px rgba(0,0,0,0.03);
+.ant-input-affix-wrapper .ant-input {
+  box-shadow: none !important;
+  background: transparent !important;
+  border: none !important;
+  padding: 0 10px !important;
+}
+
+.ant-input-affix-wrapper .ant-input:-webkit-autofill,
+.ant-input-affix-wrapper .ant-input:-webkit-autofill:hover,
+.ant-input-affix-wrapper .ant-input:-webkit-autofill:focus,
+.ant-input:-webkit-autofill,
+.ant-input:-webkit-autofill:hover,
+.ant-input:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--text-dark) !important;
+  -webkit-box-shadow: 0 0 0 1000px var(--bg-gray) inset !important;
+  transition: background-color 9999s ease-in-out 0s;
+}
+
+.ant-input:focus,
+.ant-input-affix-wrapper-focused,
+.ant-picker-focused {
+  border-color: rgba(38, 38, 38, 0.5) !important;
+  box-shadow: var(--neu-inset), 0 0 0 2px rgba(38, 38, 38, 0.12) !important;
+}
+
+.ant-input::placeholder,
+.ant-input-affix-wrapper input::placeholder,
+.ant-picker-input > input::placeholder {
+  color: #595959 !important;
+  opacity: 1 !important;
+}
+
+.ant-picker-suffix {
+  color: #595959 !important;
+}
+
+.ant-form-item-has-success .ant-form-item-feedback-icon-success {
+  display: none !important;
+}
+
+.ant-form-item-has-success .ant-input,
+.ant-form-item-has-success .ant-input-affix-wrapper {
+  border-color: rgba(82, 196, 26, 0.55) !important;
+  box-shadow: var(--neu-inset), 0 0 0 3px rgba(82, 196, 26, 0.14) !important;
+}
+
+.ant-form-item-has-success .ant-input-affix-wrapper .ant-input {
+  border: none !important;
+  box-shadow: none !important;
+}
+
+.modern-card,
+.ant-card {
+  background: var(--neu-surface) !important;
+  border-radius: var(--radius-lg) !important;
+  padding: 28px 22px;
+  box-shadow: var(--neu-shadow) !important;
   margin-bottom: 24px;
-  border: 1px solid rgba(255,255,255,0.8);
-  backdrop-filter: blur(5px);
+  border: var(--neu-border) !important;
+}
+
+.ant-card .ant-card-body {
+  padding: 0;
+}
+
+.ant-modal {
+  width: min(468px, calc(100vw - 32px)) !important;
+  max-width: 468px !important;
+  margin-left: auto !important;
+  margin-right: auto !important;
+}
+
+.ant-modal .ant-modal-content {
+  background: var(--bg-gray) !important;
+  border-radius: var(--radius-lg) !important;
+  border: var(--neu-border) !important;
+  box-shadow: var(--neu-shadow) !important;
+}
+
+.ant-modal-footer {
+  display: flex !important;
+  justify-content: flex-end !important;
+  align-items: center !important;
+  gap: 10px !important;
+}
+
+.ant-modal-footer .ant-btn {
+  height: 44px !important;
+  border-radius: var(--radius-md) !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  margin-inline-start: 0 !important;
+}
+
+.neu-surface {
+  background: var(--neu-surface);
+  border-radius: var(--radius-lg);
+  border: var(--neu-border);
+  box-shadow: var(--neu-shadow-sm);
+}
+
+.neu-icon-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: var(--neu-surface);
+  border: var(--neu-border);
+  box-shadow: var(--neu-shadow-sm);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.neu-icon-btn:active {
+  transform: scale(0.95);
+  box-shadow: var(--neu-inset);
+}
+
+.ant-drawer .ant-drawer-header {
+  padding: 16px !important;
+}
+
+.ant-drawer .ant-drawer-close,
+.ant-modal .ant-modal-close {
+  width: 38px !important;
+  height: 38px !important;
+  padding: 0 !important;
+  border-radius: 12px !important;
+  background: var(--neu-surface) !important;
+  border: var(--neu-border) !important;
+  box-shadow: var(--neu-shadow-sm) !important;
+  color: var(--text-dark) !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  outline: none !important;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.ant-drawer .ant-drawer-close:focus,
+.ant-drawer .ant-drawer-close:focus-visible,
+.ant-modal .ant-modal-close:focus,
+.ant-modal .ant-modal-close:focus-visible {
+  outline: none !important;
+}
+
+.ant-drawer .ant-drawer-close {
+  margin-inline-end: 12px !important;
+}
+
+.ant-drawer .ant-drawer-close:active,
+.ant-modal .ant-modal-close:active {
+  transform: scale(0.95);
+  box-shadow: var(--neu-inset) !important;
 }
 
 .instagram-header {
@@ -84,9 +245,10 @@ a {
   position: sticky;
   top: 0;
   z-index: 1000;
-  background: var(--glass-bg);
-  backdrop-filter: blur(10px);
-  border-bottom: 1px solid var(--border-gray);
+  background: rgba(248, 249, 250, 0.9);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.9);
+  box-shadow: 0 6px 16px rgba(163, 177, 198, 0.22);
 }
 
 .page-container {
@@ -101,4 +263,111 @@ a {
   background-clip: text;
   -webkit-text-fill-color: transparent;
   font-weight: 800;
+}
+
+/* Top-bar sized mobile-width notifications */
+.ant-message {
+  top: 0 !important;
+  left: 50% !important;
+  transform: translateX(-50%) !important;
+  width: 100% !important;
+  max-width: 500px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  z-index: 2100 !important;
+}
+
+.ant-message .ant-message-notice,
+.ant-message .ant-message-notice-wrapper {
+  padding: 0 !important;
+  margin: 0 !important;
+  width: 100% !important;
+}
+
+.ant-message .ant-message-notice-content,
+.ant-message .ant-message-notice-wrapper .ant-message-notice-content,
+.ant-message-notice-content {
+  width: 100% !important;
+  height: 60px !important;
+  min-height: 60px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 10px 16px !important;
+  border-radius: 0 0 var(--radius-md) var(--radius-md) !important;
+  background: var(--neu-surface) !important;
+  border: var(--neu-border) !important;
+  box-shadow: var(--shadow-md) !important;
+  font-family: var(--font-family) !important;
+  box-sizing: border-box !important;
+}
+
+.ant-message .ant-message-custom-content,
+.ant-message-custom-content {
+  width: 100% !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 8px;
+  font-size: var(--font-size-description) !important;
+  font-weight: 600 !important;
+  font-family: var(--font-family) !important;
+  color: var(--text-dark) !important;
+}
+
+/* Neumorphism 2.0 Page Skeleton Shimmer */
+@keyframes neu-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.neu-skeleton-block {
+  background: linear-gradient(
+    90deg,
+    rgba(226, 232, 240, 0.72) 25%,
+    rgba(255, 255, 255, 0.92) 50%,
+    rgba(226, 232, 240, 0.72) 75%
+  );
+  background-size: 200% 100%;
+  animation: neu-shimmer 1.4s ease-in-out infinite;
+  border-radius: 10px;
+}
+
+.neu-skeleton-card {
+  background: var(--neu-surface);
+  border: var(--neu-border);
+  box-shadow: var(--neu-shadow-sm);
+  border-radius: var(--radius-lg);
+}
+
+.ant-picker-dropdown {
+  z-index: 2000 !important;
+}
+
+.activity-date-picker.ant-picker,
+.activity-date-picker.ant-picker-focused,
+.activity-date-picker.ant-picker:hover {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 2px 6px !important;
+  width: auto !important;
+}
+
+.activity-date-picker .ant-picker-input > input {
+  text-align: center;
+  color: var(--text-gray) !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  cursor: pointer !important;
+  width: 96px !important;
+}
+
+.activity-centered-calendar.ant-picker-dropdown {
+  left: 50% !important;
+  transform: translateX(-50%) !important;
 }
