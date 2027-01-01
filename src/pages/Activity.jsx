@@ -1,5 +1,5 @@
 import { useState, useCallback, useEffect, memo } from 'react';
-import { DatePicker, Dropdown, Input, message, Modal } from 'antd';
+import { Button, DatePicker, Dropdown, Input, message, Modal } from 'antd';
 import { useNavigate } from 'react-router-dom';
 import dayjs from 'dayjs';
 import { motion } from 'framer-motion';
@@ -369,30 +369,37 @@ const Activity = () => {
 
         {/* Habits List */}
         {soloTasks.length === 0 ? (
-          <div style={{ textAlign: 'center', padding: '24px 0' }}>
+          <div style={{
+            textAlign: 'center',
+            padding: '20px 16px',
+            background: 'var(--neu-surface)',
+            borderRadius: '18px',
+            border: 'var(--neu-border)',
+            boxShadow: 'var(--neu-shadow-sm)',
+            marginBottom: '8px',
+          }}>
             <p style={{ margin: 0, color: 'var(--text-gray)', fontSize: 'var(--font-size-description)' }}>
               {isPastDate ? 'No personal habits recorded for this date' : 'No personal habits set for today'}
             </p>
             {!isPastDate && (
-              <button
-                type="button"
+              <Button
+                type="primary"
                 onClick={() => navigate('/create?mode=solo')}
                 style={{
-                  marginTop: 14,
-                  padding: '10px 22px',
+                  marginTop: 16,
+                  height: 44,
+                  padding: '0 24px',
                   border: 'none',
-                  borderRadius: 12,
+                  borderRadius: 14,
                   background: 'var(--gradient-orange)',
                   color: '#ffffff',
                   fontSize: 16,
                   fontWeight: 700,
                   boxShadow: 'var(--neu-shadow-orange)',
-                  cursor: 'pointer',
-                  fontFamily: 'inherit',
                 }}
               >
                 + Add Habit
-              </button>
+              </Button>
             )}
           </div>
         ) : (
@@ -760,15 +767,6 @@ const addBtn = {
   alignItems: 'center',
   justifyContent: 'center',
   transition: 'transform 0.15s ease, box-shadow 0.15s ease',
-};
-
-const saveSmallBtn = {
-  padding: '8px 16px', borderRadius: 10, border: 'none',
-  // Updated gradient matching addBtn for visual consistency
-  background: 'linear-gradient(135deg, #ff4e50, #f9d423)',
-  color: '#fff', fontWeight: 600, fontSize: 13,
-  cursor: 'pointer', fontFamily: 'inherit',
-  boxShadow: '0 4px 14px rgba(255,78,80,.35)', transition: 'all 0.1s',
 };
 
 const inputStyle = {

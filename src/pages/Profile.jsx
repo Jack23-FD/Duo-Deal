@@ -258,10 +258,23 @@ const Profile = () => {
 
       {/* ── Logout Button ── */}
       <Button
-        type="text" danger block
+        type="primary"
+        danger
+        block
         icon={<LogOut size={18} />}
         onClick={() => setLogoutOpen(true)}
-        style={{ marginTop: '20px', height: '50px', background: 'rgba(255,77,79,0.05)', borderRadius: '12px', cursor: 'pointer', fontSize: '16px', fontWeight: 700 }}
+        style={{
+          marginTop: '20px',
+          height: '50px',
+          background: 'linear-gradient(135deg, #ef4444, #dc2626)',
+          border: 'none',
+          color: '#ffffff',
+          borderRadius: '14px',
+          boxShadow: '0 6px 16px rgba(239, 68, 68, 0.28)',
+          cursor: 'pointer',
+          fontSize: '16px',
+          fontWeight: 700,
+        }}
       >
         Logout
       </Button>

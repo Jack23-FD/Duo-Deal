@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Default avatar">
-  <circle cx="64" cy="64" r="64" fill="#5b7c99" />
-  <circle cx="64" cy="46" r="21" fill="#ffffff" />
-  <path d="M24 106c4-22 20-34 40-34s36 12 40 34c-11 10-25 16-40 16s-29-6-40-16z" fill="#ffffff" />
+  <circle cx="64" cy="64" r="64" fill="#ffffff" />
+  <circle cx="64" cy="46" r="21" fill="#9fb8cf" />
+  <path d="M24 106c4-22 20-34 40-34s36 12 40 34c-11 10-25 16-40 16s-29-6-40-16z" fill="#9fb8cf" />
 </svg>

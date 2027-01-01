@@ -420,7 +420,7 @@ const Home = () => {
       }}>
         <Space size={16}>
           <div style={{ position: 'relative' }}>
-            <Avatar size={55} src={resolveAvatarUrl(userAvatar)} style={{ border: '2px solid white', boxShadow: '0 4px 10px rgba(0,0,0,0.1)' }} />
+            <Avatar size={64} src={resolveAvatarUrl(userAvatar)} style={{ border: '2px solid white', boxShadow: '0 4px 10px rgba(0,0,0,0.1)' }} />
           </div>
           <div>
             <Title level={3} style={{ margin: 0, letterSpacing: '-0.5px' }}>

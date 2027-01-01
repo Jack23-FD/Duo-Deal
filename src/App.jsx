@@ -1,11 +1,16 @@
+import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { BrowserRouter } from 'react-router-dom';
+import { AnimatePresence } from 'framer-motion';
 import AppRoutes from './routes';
 import CursorGrid from './components/CursorGrid';
+import SplashScreen from './components/SplashScreen';
+import FadeContent from './components/FadeContent';
 import './styles/global.css';
 import { ConfigProvider } from 'antd';
 
 function App() {
+  const [showSplash, setShowSplash] = useState(true);
   return (
     <ConfigProvider
       theme={{
@@ -89,8 +94,20 @@ function App() {
           </div>,
           document.body
         )}
+      <AnimatePresence>
+        {showSplash && <SplashScreen onFinish={() => setShowSplash(false)} />}
+      </AnimatePresence>
       <BrowserRouter>
-        <AppRoutes />
+        <FadeContent
+          effect="mist"
+          trigger="mount"
+          duration={1.4}
+          delay={2.9}
+          ease="power2.out"
+          style={{ minHeight: '100%' }}
+        >
+          <AppRoutes />
+        </FadeContent>
       </BrowserRouter>
     </ConfigProvider>
   );

@@ -11,6 +11,20 @@ import { resolveAvatarUrl } from '../utils/avatar';
 
 const { Title, Text } = Typography;
 
+const RequiredStar = () => (
+  <svg
+    width="9"
+    height="9"
+    viewBox="0 0 24 24"
+    fill="#ef4444"
+    shapeRendering="geometricPrecision"
+    aria-hidden="true"
+    style={{ display: 'inline-block', verticalAlign: 'super', marginLeft: 4 }}
+  >
+    <path d="M12 1.5L14.6 8.6L22.2 8.6L16.1 13.1L18.4 20.4L12 16L5.6 20.4L7.9 13.1L1.8 8.6L9.4 8.6Z" />
+  </svg>
+);
+
 const CreateChallenge = () => {
   const location = useLocation();
   const initialMode = new URLSearchParams(location.search).get('mode') === 'solo' ? 'solo' : 'duo';
@@ -211,7 +225,7 @@ const CreateChallenge = () => {
             }}
           >
             <Text strong style={{ fontSize: '15px', display: 'block', marginBottom: '12px', color: '#1e293b' }}>
-              Habit Title
+              Habit Title<RequiredStar />
             </Text>
             <Input
               value={soloTitle}
@@ -263,7 +277,7 @@ const CreateChallenge = () => {
             }}
           >
             <Text strong style={{ fontSize: '15px', display: 'block', marginBottom: '12px', color: '#1e293b' }}>
-              Date
+              Date<RequiredStar />
             </Text>
             <DatePicker
               value={soloDate}
@@ -321,7 +335,7 @@ const CreateChallenge = () => {
         }}
       >
         <Text strong style={{ fontSize: '15px', display: 'block', marginBottom: '12px', color: '#1e293b' }}>
-          Deal Name
+          Deal Name<RequiredStar />
         </Text>
         <Input
           placeholder="e.g. 30-Day Fitness Sprint"
@@ -356,7 +370,7 @@ const CreateChallenge = () => {
         }}
       >
         <Text strong style={{ fontSize: '15px', display: 'block', marginBottom: '12px', color: '#1e293b' }}>
-          Find Opponent
+          Find Opponent<RequiredStar />
         </Text>
 
         {/* Search wrapper — relative so dropdown anchors here */}
@@ -479,7 +493,7 @@ const CreateChallenge = () => {
       >
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
           <Text strong style={{ fontSize: '15px', color: '#1e293b' }}>
-            Duration
+            Duration<RequiredStar />
           </Text>
           {startDate && endDate && (() => {
             const days = endDate.startOf('day').diff(startDate.startOf('day'), 'day') + 1;
@@ -537,7 +551,7 @@ const CreateChallenge = () => {
       <motion.div variants={itemVariants} className="modern-card" style={{ padding: '20px', marginBottom: '24px' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
           <Text strong style={{ fontSize: '15px', color: '#1e293b' }}>
-            Daily Tasks
+            Daily Tasks<RequiredStar />
           </Text>
           <Button type="text" icon={<Plus size={15} />} onClick={addTask} style={{ color: 'var(--primary-orange)', fontWeight: 700 }}>
             Add Task

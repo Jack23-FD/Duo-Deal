@@ -100,7 +100,7 @@ const NotificationsDrawer = ({ open, onClose, onRefreshCount }) => {
           {notifications.length === 0 ? (
             <div style={{ textAlign: 'center', padding: '60px 20px', direction: 'ltr' }}>
               <img
-                src="/no-battle-alerts.jpg"
+                src="/no-battle-alerts.webp"
                 alt="No Battle Alerts Yet"
                 style={{
                   width: '170px',

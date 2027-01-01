@@ -192,7 +192,7 @@ const SearchDrawer = ({ open, onClose }) => {
                   }}
                 >
                   <img
-                    src="/search-not-found.jpg"
+                    src="/search-not-found.webp"
                     alt="No users found"
                     style={{
                       width: '220px',
@@ -366,7 +366,7 @@ const SearchDrawer = ({ open, onClose }) => {
                     padding: '8px 16px',
                   }}>
                     <img
-                      src="/search-not-found.jpg"
+                      src="/search-not-found.webp"
                       alt="Find users"
                       style={{
                         width: '220px',

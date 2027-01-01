@@ -293,7 +293,7 @@ a {
   font-weight: 800;
 }
 
-/* Top-bar sized mobile-width notifications */
+/* Top-bar sized mobile-width notifications (Ant Design v6) */
 body .ant-message {
   top: 0 !important;
   left: 50% !important;
@@ -305,54 +305,55 @@ body .ant-message {
   z-index: 2100 !important;
 }
 
-body .ant-message .ant-message-notice,
-body .ant-message .ant-message-notice-wrapper {
-  padding: 0 !important;
-  margin: 0 !important;
+body .ant-message .ant-message-notice {
   width: 100% !important;
-}
-
-body .ant-message .ant-message-notice-content,
-body .ant-message .ant-message-notice-wrapper .ant-message-notice-content {
-  width: 100% !important;
+  min-width: 100% !important;
   height: 60px !important;
   min-height: 60px !important;
+  margin: 0 !important;
+  padding: 12px 18px !important;
   display: flex !important;
   align-items: center !important;
   justify-content: center !important;
-  padding: 12px 18px !important;
   border-radius: 0 0 var(--radius-md) var(--radius-md) !important;
   background: linear-gradient(135deg, #22c55e, #16a34a) !important;
   border: none !important;
   box-shadow: 0 6px 20px rgba(22, 163, 74, 0.28) !important;
-  font-family: var(--font-family) !important;
   color: #ffffff !important;
+  font-family: var(--font-family) !important;
   box-sizing: border-box !important;
 }
 
-body .ant-message .ant-message-notice-content:has(.ant-message-error) {
+body .ant-message .ant-message-notice:has(.ant-message-error),
+body .ant-message .ant-message-notice:has(.ant-message-notice-icon-error) {
   background: linear-gradient(135deg, #ef4444, #dc2626) !important;
   box-shadow: 0 6px 20px rgba(220, 38, 38, 0.28) !important;
 }
 
-body .ant-message .ant-message-notice-content:has(.ant-message-warning) {
+body .ant-message .ant-message-notice:has(.ant-message-warning),
+body .ant-message .ant-message-notice:has(.ant-message-notice-icon-warning) {
   background: var(--gradient-orange) !important;
   box-shadow: 0 6px 20px rgba(255, 140, 0, 0.28) !important;
 }
 
-body .ant-message .ant-message-custom-content {
+body .ant-message .ant-message-notice-wrapper {
   width: 100% !important;
   display: flex !important;
   align-items: center !important;
   justify-content: center !important;
-  gap: 8px;
-  font-size: var(--font-size-description) !important;
-  font-weight: 700 !important;
-  font-family: var(--font-family) !important;
+  gap: 8px !important;
   color: #ffffff !important;
 }
 
-body .ant-message .ant-message-custom-content .anticon {
+body .ant-message .ant-message-notice-title {
+  color: #ffffff !important;
+  font-size: var(--font-size-description) !important;
+  font-weight: 700 !important;
+  font-family: var(--font-family) !important;
+}
+
+body .ant-message .ant-message-notice-icon,
+body .ant-message .ant-message-notice-icon .anticon {
   color: #ffffff !important;
   font-size: 18px !important;
 }

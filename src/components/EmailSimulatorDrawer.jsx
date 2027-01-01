@@ -205,7 +205,7 @@ const EmailSimulatorDrawer = ({ open, onClose }) => {
               {pendingChallenges.length === 0 ? (
                 <div style={{ textAlign: 'center', padding: '60px 20px', color: 'var(--text-gray)' }}>
                   <img
-                    src="/empty-inbox.jpg"
+                    src="/empty-inbox.webp"
                     alt="Inbox is empty"
                     style={{
                       width: '170px',

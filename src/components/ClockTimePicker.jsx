@@ -174,7 +174,7 @@ const ClockTimePicker = ({
             </button>
 
             {/* AM / PM Switcher */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginLeft: 4 }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 7, marginLeft: 4 }}>
               {['AM', 'PM'].map((p) => {
                 const active = period === p;
                 return (
@@ -183,14 +183,14 @@ const ClockTimePicker = ({
                     type="button"
                     onClick={() => setPeriod(p)}
                     style={{
-                      padding: '4px 12px',
-                      borderRadius: 10,
+                      padding: '5px 14px',
+                      borderRadius: 11,
                       border: 'none',
                       background: active ? 'var(--gradient-orange)' : 'var(--neu-surface)',
                       color: active ? '#ffffff' : 'var(--text-dark)',
                       boxShadow: 'var(--neu-shadow-sm)',
                       fontWeight: 800,
-                      fontSize: 12,
+                      fontSize: 14,
                       cursor: 'pointer',
                       fontFamily: 'system-ui, -apple-system, sans-serif',
                     }}

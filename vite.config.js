@@ -7,5 +7,18 @@ export default defineConfig({
   server: {
     port: 5175,
     strictPort: true
+  },
+  build: {
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            { name: 'vendor-react', test: /node_modules[\\/](react|react-dom|react-router)/ },
+            { name: 'vendor-antd', test: /node_modules[\\/](antd|@ant-design|rc-)/ },
+            { name: 'vendor-motion', test: /node_modules[\\/](framer-motion|gsap)/ },
+          ]
+        }
+      }
+    }
   }
 })

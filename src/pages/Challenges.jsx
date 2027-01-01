@@ -277,7 +277,7 @@ const Challenges = () => {
                   </div>
 
                   <img
-                    src="/vs-emblem.png"
+                    src="/vs-emblem.webp"
                     alt="VS"
                     style={{
                       width: '98px',
@@ -766,7 +766,7 @@ const Challenges = () => {
                         {/* Middle row: Illustrator VS Banner with player names overlaid */}
                         <div style={{ position: 'relative', width: '100%', margin: '4px 0' }}>
                           <img
-                            src="/vs-banner.png"
+                            src="/vs-banner.webp"
                             alt={`${dispLeftName} vs ${dispRightName}`}
                             style={{
                               width: '100%',
