@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import api from '../utils/api';
 import PageSkeleton from '../components/PageSkeleton';
 import PhotoCropModal from '../components/PhotoCropModal';
+import { resolveAvatarUrl } from '../utils/avatar';
 
 const { Title, Text } = Typography;
 
@@ -160,7 +161,6 @@ const Profile = () => {
         <Switch
           checked={notificationsOn}
           onChange={setNotificationsOn}
-          size="small"
         />
       )
     },
@@ -191,8 +191,8 @@ const Profile = () => {
       {/* ── Profile Header ── */}
       <div style={{ textAlign: 'center', padding: '20px 0' }}>
         <Avatar
-          size={130}
-          src={userAvatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${userName}`}
+          size={143}
+          src={resolveAvatarUrl(userAvatar)}
           style={{ border: '4px solid white', boxShadow: '0 4px 16px rgba(0,0,0,0.12)', marginBottom: '16px' }}
         />
         <Title level={4} style={{ margin: 0, fontWeight: 800 }}>{userName} (Me)</Title>
@@ -311,7 +311,7 @@ const Profile = () => {
             >
               <Avatar
                 size={96}
-                src={photoPreview || userAvatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${userName}`}
+                src={resolveAvatarUrl(photoPreview || userAvatar)}
                 style={{ border: '3px solid #fff', boxShadow: 'var(--neu-shadow-sm)' }}
               />
               <span

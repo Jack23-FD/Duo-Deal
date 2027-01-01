@@ -7,6 +7,7 @@ import { useNavigate } from 'react-router-dom';
 import dayjs from 'dayjs';
 import PageSkeleton from '../components/PageSkeleton';
 import StatusBadge from '../components/StatusBadge';
+import { resolveAvatarUrl } from '../utils/avatar';
 
 const { Title, Text } = Typography;
 
@@ -105,29 +106,6 @@ const VSBattleCard = ({ dealName, challenger, opponent, challengerRate, opponent
     flexShrink: 0,
     scrollSnapAlign: 'start'
   }}>
-    {dealName && (
-      <div style={{
-        position: 'absolute',
-        top: '10px',
-        left: '50%',
-        transform: 'translateX(-50%)',
-        zIndex: 12,
-        background: 'rgba(255, 255, 255, 0.94)',
-        color: 'var(--text-dark)',
-        padding: '3px 12px',
-        borderRadius: '99px',
-        fontSize: '11px',
-        fontWeight: 800,
-        letterSpacing: '0.3px',
-        boxShadow: '0 2px 8px rgba(0,0,0,0.12)',
-        maxWidth: '72%',
-        whiteSpace: 'nowrap',
-        overflow: 'hidden',
-        textOverflow: 'ellipsis',
-      }}>
-        {dealName}
-      </div>
-    )}
     {/* Left Half - Challenger (Blue diagonal) */}
     <div style={{
       position: 'absolute',
@@ -442,7 +420,7 @@ const Home = () => {
       }}>
         <Space size={16}>
           <div style={{ position: 'relative' }}>
-            <Avatar size={50} src={userAvatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${userName}`} style={{ border: '2px solid white', boxShadow: '0 4px 10px rgba(0,0,0,0.1)' }} />
+            <Avatar size={55} src={resolveAvatarUrl(userAvatar)} style={{ border: '2px solid white', boxShadow: '0 4px 10px rgba(0,0,0,0.1)' }} />
           </div>
           <div>
             <Title level={3} style={{ margin: 0, letterSpacing: '-0.5px' }}>
@@ -519,38 +497,19 @@ const Home = () => {
           <div
             onClick={() => navigate('/challenges')}
             style={{
-              background: 'var(--neu-surface)',
-              borderRadius: 24,
-              padding: '32px 16px',
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              justifyContent: 'center',
               textAlign: 'center',
-              boxShadow: 'var(--neu-shadow-sm)',
+              padding: '16px',
+              background: 'var(--neu-surface)',
+              borderRadius: '18px',
               border: 'var(--neu-border)',
+              boxShadow: 'var(--neu-shadow-sm)',
               cursor: 'pointer',
-              transition: 'all 0.2s ease-in-out'
+              marginBottom: '8px',
             }}
             className="empty-deal-card"
           >
-            <div style={{
-              width: 54,
-              height: 54,
-              borderRadius: '50%',
-              background: 'linear-gradient(135deg, rgba(255,140,0,0.15), rgba(0,123,255,0.15))',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              margin: '0 auto 12px'
-            }}>
-              <Swords size={24} color="var(--primary-orange)" />
-            </div>
-            <Text style={{ color: 'var(--text-gray)', fontSize: 14, fontWeight: 600, display: 'block', marginBottom: 2 }}>
-              No active duels for today
-            </Text>
-            <Text style={{ color: 'var(--primary-orange)', fontSize: 11, fontWeight: 600, display: 'block' }}>
-              Tap here to challenge a friend! ⚔️
+            <Text type="secondary" style={{ fontSize: 'var(--font-size-description)' }}>
+              No active duels for today.
             </Text>
           </div>
         ) : (
@@ -645,15 +604,31 @@ const Home = () => {
                   boxShadow: 'var(--neu-shadow-sm)',
                   border: 'var(--neu-border)',
                 }}>
-                  {duel.dealName && (
-                    <div style={{ fontSize: '15px', fontWeight: 800, color: 'var(--text-dark)', marginBottom: 4 }}>
-                      {duel.dealName}
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 12 }}>
+                    <div style={{ fontSize: '14px', fontWeight: 800, color: 'var(--text-dark)', display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
+                      <span>{currentUsername}</span>
+                      <Swords size={16} color="var(--primary-orange)" style={{ flexShrink: 0 }} />
+                      <span>{duel.opponentName === currentUsername ? duel.challengerName : duel.opponentName}</span>
                     </div>
-                  )}
-                  <div style={{ fontSize: '14px', fontWeight: 800, color: 'var(--text-dark)', marginBottom: 12, display: 'flex', alignItems: 'center', gap: 6 }}>
-                    <span>{currentUsername}</span>
-                    <Swords size={16} color="var(--primary-orange)" />
-                    <span>{duel.opponentName === currentUsername ? duel.challengerName : duel.opponentName}</span>
+                    {duel.dealName && (
+                      <span style={{
+                        fontSize: '13px',
+                        fontWeight: 800,
+                        color: 'var(--primary-orange)',
+                        background: 'var(--neu-surface)',
+                        border: 'var(--neu-border)',
+                        boxShadow: 'var(--neu-shadow-sm)',
+                        padding: '5px 10px 3px',
+                        borderRadius: '10px',
+                        lineHeight: 1,
+                        whiteSpace: 'nowrap',
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                        maxWidth: '48%',
+                      }}>
+                        {duel.dealName}
+                      </span>
+                    )}
                   </div>
                   <div>
                     {(duel.tasks || []).map((task, idx) => {

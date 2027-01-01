@@ -6,6 +6,8 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useLocation } from 'react-router-dom';
 import api from '../utils/api';
 import ClockTimePicker from '../components/ClockTimePicker';
+import TabBar from '../components/TabBar';
+import { resolveAvatarUrl } from '../utils/avatar';
 
 const { Title, Text } = Typography;
 
@@ -183,63 +185,16 @@ const CreateChallenge = () => {
       style={{ background: 'var(--bg-gray)', paddingBottom: '100px' }}
     >
       {/* Mode Switcher: Solo Deal | Duo Deal */}
-      <motion.div
-        variants={itemVariants}
-        style={{
-          display: 'grid',
-          gridTemplateColumns: '1fr 1fr',
-          gap: '10px',
-          padding: '6px',
-          marginBottom: '20px',
-          borderRadius: 'var(--radius-lg)',
-          background: 'var(--neu-surface)',
-          border: 'var(--neu-border)',
-          boxShadow: 'var(--neu-shadow-sm)',
-        }}
-      >
-        {[
-          { key: 'solo', label: 'Solo Deal' },
-          { key: 'duo', label: 'Duo Deal' },
-        ].map((tab) => {
-          const active = createMode === tab.key;
-          return (
-            <button
-              key={tab.key}
-              type="button"
-              onClick={() => setCreateMode(tab.key)}
-              style={{
-                position: 'relative',
-                height: '42px',
-                borderRadius: 'var(--radius-md)',
-                border: 'none',
-                outline: 'none',
-                cursor: 'pointer',
-                fontFamily: 'var(--font-family)',
-                fontSize: '15px',
-                fontWeight: 700,
-                background: 'transparent',
-                color: active ? '#ffffff' : 'var(--text-gray)',
-                transition: 'color 0.2s ease',
-              }}
-            >
-              {active && (
-                <motion.div
-                  layoutId="create-mode-pill"
-                  transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                  style={{
-                    position: 'absolute',
-                    inset: 0,
-                    borderRadius: 'var(--radius-md)',
-                    background: 'var(--gradient-orange)',
-                    boxShadow: 'var(--neu-shadow-orange)',
-                    zIndex: 0,
-                  }}
-                />
-              )}
-              <span style={{ position: 'relative', zIndex: 1 }}>{tab.label}</span>
-            </button>
-          );
-        })}
+      <motion.div variants={itemVariants}>
+        <TabBar
+          tabs={[
+            { key: 'solo', label: 'Solo Deal' },
+            { key: 'duo', label: 'Duo Deal' },
+          ]}
+          activeKey={createMode}
+          onChange={setCreateMode}
+          layoutId="create-mode-pill"
+        />
       </motion.div>
 
       {createMode === 'solo' ? (
@@ -441,7 +396,7 @@ const CreateChallenge = () => {
                 >
                   <Avatar
                     size={36}
-                    src={u.profilePhotoUrl || `https://api.dicebear.com/7.x/avataaars/svg?seed=${u.username}`}
+                    src={resolveAvatarUrl(u.profilePhotoUrl)}
                   />
                   <Text style={{ fontSize: '14px', fontWeight: 600, color: '#1e293b' }}>{u.username}</Text>
                   <span style={{
@@ -474,7 +429,7 @@ const CreateChallenge = () => {
             >
               <Avatar
                 size={40}
-                src={selectedOpponentPhoto || `https://api.dicebear.com/7.x/avataaars/svg?seed=${selectedOpponent}`}
+                src={resolveAvatarUrl(selectedOpponentPhoto)}
               />
               <div style={{ flex: 1 }}>
                 <Text strong style={{ display: 'block' }}>{selectedOpponent}</Text>

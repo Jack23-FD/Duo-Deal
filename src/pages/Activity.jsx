@@ -344,7 +344,6 @@ const Activity = () => {
           className="neu-icon-btn"
           onClick={() => shiftDate(1)}
           disabled={isToday}
-          style={{ opacity: isToday ? 0.3 : 1 }}
         >
           <ChevronRight size={20} color="var(--text-dark)" />
         </button>
@@ -371,13 +370,26 @@ const Activity = () => {
         {/* Habits List */}
         {soloTasks.length === 0 ? (
           <div style={{ textAlign: 'center', padding: '24px 0' }}>
-            <p style={{ margin: 0, color: 'var(--text-gray)', fontSize: 14 }}>
+            <p style={{ margin: 0, color: 'var(--text-gray)', fontSize: 'var(--font-size-description)' }}>
               {isPastDate ? 'No personal habits recorded for this date' : 'No personal habits set for today'}
             </p>
             {!isPastDate && (
               <button
+                type="button"
                 onClick={() => navigate('/create?mode=solo')}
-                style={{ ...saveSmallBtn, marginTop: 12, padding: '8px 20px' }}
+                style={{
+                  marginTop: 14,
+                  padding: '10px 22px',
+                  border: 'none',
+                  borderRadius: 12,
+                  background: 'var(--gradient-orange)',
+                  color: '#ffffff',
+                  fontSize: 16,
+                  fontWeight: 700,
+                  boxShadow: 'var(--neu-shadow-orange)',
+                  cursor: 'pointer',
+                  fontFamily: 'inherit',
+                }}
               >
                 + Add Habit
               </button>
@@ -487,23 +499,17 @@ const Activity = () => {
 
         {activeDuels.length === 0 ? (
           <div style={{
-            background: 'white',
-            borderRadius: 24,
-            padding: '32px 16px',
             textAlign: 'center',
-            boxShadow: '0 4px 20px rgba(0,0,0,0.05)',
-            border: '1px solid rgba(0,0,0,0.04)'
+            padding: '16px',
+            background: 'var(--neu-surface)',
+            borderRadius: '18px',
+            border: 'var(--neu-border)',
+            boxShadow: 'var(--neu-shadow-sm)',
+            marginBottom: '8px',
           }}>
-            <div style={{
-              width: 54, height: 54, borderRadius: '50%',
-              background: 'linear-gradient(135deg, rgba(255,140,0,0.1), rgba(0,123,255,0.1))',
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-              margin: '0 auto 12px'
-            }}>
-              <Swords size={24} color="var(--primary-orange)" />
-            </div>
-            <p style={{ margin: 0, color: 'var(--text-gray)', fontSize: 14 }}>No active duels for today</p>
-            <p style={{ margin: '4px 0 0', color: '#bfbfbf', fontSize: 12 }}>Accept challenges from DuoMail to start!</p>
+            <p style={{ margin: 0, color: 'var(--text-gray)', fontSize: 'var(--font-size-description)' }}>
+              No active duels for today.
+            </p>
           </div>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>

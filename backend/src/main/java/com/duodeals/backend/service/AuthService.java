@@ -40,7 +40,7 @@ public class AuthService {
                 .username(request.getUsername())
                 .email(request.getEmail())
                 .passwordHash(passwordEncoder.encode(request.getPassword()))
-                .profilePhotoUrl("https://api.dicebear.com/7.x/avataaars/svg?seed=" + request.getUsername())
+                .profilePhotoUrl(null)
                 .bio("Duo habits partner!")
                 .streakDays(0)
                 .totalXp(0)

@@ -25,9 +25,10 @@ public class EmailService {
     public void sendDuelInvitation(String recipientEmail, Duel duel, List<DuelTask> tasks) {
         String baseBackendUrl = backendUrl.replaceAll("/+$", "");
         String challengerName = duel.getChallenger().getUsername();
-        String challengerAvatar = duel.getChallenger().getProfilePhotoUrl() != null 
-                ? duel.getChallenger().getProfilePhotoUrl() 
-                : "https://api.dicebear.com/7.x/avataaars/svg?seed=" + challengerName;
+        String challengerAvatar = (duel.getChallenger().getProfilePhotoUrl() != null
+                && !duel.getChallenger().getProfilePhotoUrl().contains("api.dicebear.com"))
+                ? duel.getChallenger().getProfilePhotoUrl()
+                : "";
         
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd MMM yyyy");
         String startDateStr = duel.getStartDate().format(formatter);

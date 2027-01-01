@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Search, X, Clock, Swords } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import api from '../utils/api';
+import { resolveAvatarUrl } from '../utils/avatar';
 
 const SEARCH_HISTORY_KEY = 'duo_deals_search_history';
 
@@ -280,18 +281,11 @@ const SearchDrawer = ({ open, onClose }) => {
                       {/* Avatar */}
                       <div style={{
                         width: 44, height: 44, borderRadius: '50%', overflow: 'hidden',
-                        background: 'linear-gradient(135deg, #ff8c00, #007bff)',
                         display: 'flex', alignItems: 'center', justifyContent: 'center',
                         flexShrink: 0, border: '2px solid #fff7ed'
                       }}>
-                        {user.profilePhotoUrl ? (
-                          <img src={user.profilePhotoUrl} alt={user.username}
-                            style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                        ) : (
-                          <span style={{ color: 'white', fontWeight: 800, fontSize: '16px', fontFamily: 'Arial' }}>
-                            {user.username?.[0]?.toUpperCase()}
-                          </span>
-                        )}
+                        <img src={resolveAvatarUrl(user.profilePhotoUrl)} alt={user.username}
+                          style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                       </div>
 
                       {/* Name & stats */}

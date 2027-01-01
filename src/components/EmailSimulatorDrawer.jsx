@@ -204,7 +204,18 @@ const EmailSimulatorDrawer = ({ open, onClose }) => {
             <div style={{ flex: 1, overflowY: 'auto', padding: '16px' }}>
               {pendingChallenges.length === 0 ? (
                 <div style={{ textAlign: 'center', padding: '60px 20px', color: 'var(--text-gray)' }}>
-                  <MailOpen size={48} color="#ccc" style={{ marginBottom: '16px', margin: '0 auto' }} />
+                  <img
+                    src="/empty-inbox.jpg"
+                    alt="Inbox is empty"
+                    style={{
+                      width: '170px',
+                      maxWidth: '100%',
+                      height: 'auto',
+                      display: 'block',
+                      margin: '0 auto 14px',
+                      mixBlendMode: 'multiply',
+                    }}
+                  />
                   <Title level={5} style={{ margin: 0, fontSize: 'var(--font-size-heading)' }}>Inbox is empty</Title>
                   <Text type="secondary" style={{ fontSize: 'var(--font-size-description)' }}>Send a challenge to see emails arrive here.</Text>
                 </div>

@@ -4,6 +4,7 @@ import { Swords, ClipboardList, Award, PlusCircle, ArrowLeft, Calendar, Flame, C
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import PageSkeleton from '../components/PageSkeleton';
+import TabBar from '../components/TabBar';
 import api from '../utils/api';
 import dayjs from 'dayjs';
 
@@ -394,12 +395,7 @@ const Challenges = () => {
                               title={`${taskName} (${leftName})`}
                               style={{ position: 'relative', display: 'inline-block' }}
                               onMouseEnter={handleTriggerTooltip}
-                              onClick={() => {
-                                handleTriggerTooltip();
-                                if (!isFuture) {
-                                  handleToggle(t, dStr, leftName);
-                                }
-                              }}
+                              onClick={handleTriggerTooltip}
                             >
                               {completed ? (
                                 <div style={{
@@ -417,7 +413,7 @@ const Challenges = () => {
                                   textAlign: 'center',
                                   fontFamily: 'Arial, sans-serif',
                                   boxShadow: '0 2px 6px rgba(34, 197, 94, 0.2)',
-                                  cursor: isToday ? 'pointer' : 'default'
+                                  cursor: 'default'
                                 }}>✓</div>
                               ) : isPast ? (
                                 <div style={{
@@ -439,14 +435,13 @@ const Challenges = () => {
                                 }}>✗</div>
                               ) : isToday ? (
                                 <div
-                                  className="pulse-btn-blue"
                                   style={{
                                     width: 24,
                                     height: 24,
                                     borderRadius: '6px',
                                     border: '1.5px solid rgba(0, 123, 255, 0.25)', // Extremely light soft blue border
                                     background: 'white',
-                                    cursor: 'pointer',
+                                    cursor: 'default',
                                   }}
                                 />
                               ) : (
@@ -534,12 +529,7 @@ const Challenges = () => {
                               title={`${taskName} (${rightName})`}
                               style={{ position: 'relative', display: 'inline-block' }}
                               onMouseEnter={handleTriggerTooltip}
-                              onClick={() => {
-                                handleTriggerTooltip();
-                                if (!isFuture) {
-                                  handleToggle(t, dStr, rightName);
-                                }
-                              }}
+                              onClick={handleTriggerTooltip}
                             >
                               {completed ? (
                                 <div style={{
@@ -557,7 +547,7 @@ const Challenges = () => {
                                   textAlign: 'center',
                                   fontFamily: 'Arial, sans-serif',
                                   boxShadow: '0 2px 6px rgba(34, 197, 94, 0.2)',
-                                  cursor: isToday ? 'pointer' : 'default'
+                                  cursor: 'default'
                                 }}>✓</div>
                               ) : isPast ? (
                                 <div style={{
@@ -579,14 +569,13 @@ const Challenges = () => {
                                 }}>✗</div>
                               ) : isToday ? (
                                 <div
-                                  className="pulse-btn-orange"
                                   style={{
                                     width: 24,
                                     height: 24,
                                     borderRadius: '6px',
                                     border: '1.5px solid rgba(255, 140, 0, 0.25)', // Extremely light soft orange border
                                     background: 'white',
-                                    cursor: 'pointer',
+                                    cursor: 'default',
                                   }}
                                 />
                               ) : (
@@ -661,74 +650,25 @@ const Challenges = () => {
             </div>
 
             {/* Active / Expired Filter Card */}
-            <div style={{
-              display: 'grid',
-              gridTemplateColumns: '1fr 1fr',
-              gap: '10px',
-              background: 'var(--neu-surface)',
-              padding: '6px',
-              borderRadius: '16px',
-              border: 'var(--neu-border)',
-              boxShadow: 'var(--neu-shadow-sm)',
-              marginBottom: '20px',
-            }}>
-              {[
+            <TabBar
+              tabs={[
                 { key: 'active', label: `Active (${activeDuelsList.length})` },
                 { key: 'expired', label: `Expired (${expiredDuelsList.length})` },
-              ].map((tab) => {
-                const isSelected = statusFilter === tab.key;
-                return (
-                  <button
-                    key={tab.key}
-                    type="button"
-                    onClick={() => setStatusFilter(tab.key)}
-                    style={{
-                      position: 'relative',
-                      padding: '10px 12px',
-                      borderRadius: '12px',
-                      border: 'none',
-                      outline: 'none',
-                      background: 'transparent',
-                      color: isSelected ? '#ffffff' : 'var(--text-dark)',
-                      fontWeight: 700,
-                      fontSize: '14px',
-                      cursor: 'pointer',
-                      transition: 'color 0.2s ease',
-                      fontFamily: 'inherit',
-                    }}
-                  >
-                    {isSelected && (
-                      <motion.div
-                        layoutId="deals-filter-pill"
-                        transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                        style={{
-                          position: 'absolute',
-                          inset: 0,
-                          borderRadius: '12px',
-                          background: 'var(--gradient-orange)',
-                          boxShadow: 'var(--neu-shadow-orange)',
-                          zIndex: 0,
-                        }}
-                      />
-                    )}
-                    <span style={{ position: 'relative', zIndex: 1 }}>{tab.label}</span>
-                  </button>
-                );
-              })}
-            </div>
+              ]}
+              activeKey={statusFilter}
+              onChange={setStatusFilter}
+              layoutId="deals-filter-pill"
+            />
 
             {filteredDuels.length === 0 ? (
               <Card className="modern-card" style={{ textAlign: 'center', padding: '50px 24px', border: '1px solid rgba(0,0,0,0.02)', borderRadius: '24px' }}>
-                <div style={{
-                  width: '64px', height: '64px', borderRadius: '50%', background: 'rgba(255, 140, 0, 0.08)',
-                  display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 18px'
-                }}>
-                  <Swords size={28} color="var(--primary-orange)" />
+                <div style={{ display: 'flex', justifyContent: 'center', margin: '0 auto 16px' }}>
+                  <Swords size={38} color="var(--primary-orange)" />
                 </div>
                 <Title level={4} style={{ fontWeight: 800, margin: '0 0 8px', color: '#1e293b' }}>
                   {statusFilter === 'active' ? 'No Active Deals' : 'No Expired Deals'}
                 </Title>
-                <Text type="secondary" style={{ fontSize: '13px', display: 'block', marginBottom: '20px', lineHeight: 1.5 }}>
+                <Text type="secondary" style={{ fontSize: 'var(--font-size-description)', display: 'block', marginBottom: '20px', lineHeight: 1.5 }}>
                   {statusFilter === 'active'
                     ? 'Lock-in your daily habit routines by inviting a friend to a battle!'
                     : 'Your past and completed deals will appear here once their end date passes.'}

@@ -1,6 +1,6 @@
 :root {
   --app-zoom: 0.8;
-  --app-full-height: calc(100vh / var(--app-zoom));
+  --app-full-height: calc(100dvh / var(--app-zoom));
   --font-family: 'Special Elite', cursive, system-ui, sans-serif;
   --font-display: var(--font-family);
   --font-size-heading: 20px;

@@ -17,11 +17,18 @@ function App() {
           borderRadius: 8,
           fontFamily: "'Special Elite', cursive, system-ui, sans-serif",
         },
+        components: {
+          Message: {
+            contentPadding: '16px 20px',
+            borderRadiusLG: 16,
+          },
+        },
       }}
     >
       {typeof document !== 'undefined' &&
         createPortal(
           <div
+            className="desktop-grid-backdrop"
             aria-hidden="true"
             style={{
               position: 'fixed',
