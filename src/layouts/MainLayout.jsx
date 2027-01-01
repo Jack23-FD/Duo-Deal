@@ -7,6 +7,7 @@ import EmailSimulatorDrawer from '../components/EmailSimulatorDrawer';
 import NotificationsDrawer from '../components/NotificationsDrawer';
 import SearchDrawer from '../components/SearchDrawer';
 import api from '../utils/api';
+import { connectNotificationSocket, disconnectNotificationSocket } from '../utils/notificationSocket';
 
 const MainLayout = () => {
   const [emailOpen, setEmailOpen] = useState(false);
@@ -54,6 +55,7 @@ const MainLayout = () => {
     };
 
     runFetch();
+    connectNotificationSocket();
 
     // Event listeners
     window.addEventListener('activity_saved', runFetch);
@@ -62,6 +64,7 @@ const MainLayout = () => {
 
     return () => {
       isMounted = false;
+      disconnectNotificationSocket();
       window.removeEventListener('activity_saved', runFetch);
       window.removeEventListener('open_email_simulator', handleOpenEmail);
     };

@@ -135,7 +135,7 @@ const CreateChallenge = () => {
         tasks: tasks.map(t => ({ taskName: t.name.trim(), taskTime: t.time.trim() || 'Anytime' }))
       });
 
-      message.success('Challenge Sent! 🎯 Email delivered to opponent.');
+      message.success('Challenge Sent! Email delivered to opponent.');
       setDealName('');
       setTasks([{ name: '', time: '' }]);
       setOpponent('');

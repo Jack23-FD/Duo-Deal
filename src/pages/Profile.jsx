@@ -6,6 +6,7 @@ import api from '../utils/api';
 import PageSkeleton from '../components/PageSkeleton';
 import PhotoCropModal from '../components/PhotoCropModal';
 import { resolveAvatarUrl } from '../utils/avatar';
+import { registerPushNotifications, unregisterPushNotifications } from '../utils/pushNotifications';
 
 const { Title, Text } = Typography;
 
@@ -119,7 +120,7 @@ const Profile = () => {
         newPassword: values.newPassword,
         confirmNewPassword: values.confirmPassword
       });
-      message.success('Password changed! ✅');
+      message.success('Password changed!');
       passwordForm.resetFields();
       setChangePasswordOpen(false);
     } catch (err) {
@@ -160,7 +161,21 @@ const Profile = () => {
       suffix: (
         <Switch
           checked={notificationsOn}
-          onChange={setNotificationsOn}
+          onChange={async (checked) => {
+            setNotificationsOn(checked);
+            if (checked) {
+              const ok = await registerPushNotifications(true);
+              if (ok) {
+                message.success('Push notifications enabled!');
+                api.post('/push/test').catch(() => {});
+              } else {
+                message.warning('Please allow notifications in browser settings.');
+              }
+            } else {
+              await unregisterPushNotifications();
+              message.info('Push notifications disabled.');
+            }
+          }}
         />
       )
     },

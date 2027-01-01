@@ -602,7 +602,7 @@ const Activity = () => {
                                window.dispatchEvent(new Event('activity_saved'));
                              } catch (err) {
                                console.error('Failed to toggle duel task:', err);
-                               message.error('Failed to toggle task ⚔️');
+                               message.error('Failed to toggle task');
                                toggleLocalDuoProgress(duel.id, task.id, currentlyCompleted);
                              }
                            }}

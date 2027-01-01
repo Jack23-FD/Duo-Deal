@@ -34,6 +34,7 @@ public class SecurityConfig {
             .csrf(AbstractHttpConfigurer::disable)
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers("/api/auth/**").permitAll()
+                .requestMatchers("/ws/**").permitAll()
                 .requestMatchers("/api/duels/*/accept", "/api/duels/*/reject").permitAll()
                 .requestMatchers("/api/duels/accept/*", "/api/duels/reject/*").permitAll()
                 .anyRequest().authenticated()

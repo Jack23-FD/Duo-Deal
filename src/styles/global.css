@@ -354,8 +354,7 @@ body .ant-message .ant-message-notice-title {
 
 body .ant-message .ant-message-notice-icon,
 body .ant-message .ant-message-notice-icon .anticon {
-  color: #ffffff !important;
-  font-size: 18px !important;
+  display: none !important;
 }
 
 /* Neumorphism 2.0 Page Skeleton Shimmer */

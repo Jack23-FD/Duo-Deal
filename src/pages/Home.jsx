@@ -8,6 +8,7 @@ import dayjs from 'dayjs';
 import PageSkeleton from '../components/PageSkeleton';
 import StatusBadge from '../components/StatusBadge';
 import { resolveAvatarUrl } from '../utils/avatar';
+import { registerPushNotifications } from '../utils/pushNotifications';
 
 const { Title, Text } = Typography;
 
@@ -244,6 +245,12 @@ const Home = () => {
         setStreakDays(res.data.streakDays ?? res.data.streak_days ?? 0);
         setUserName(res.data.username || 'Felix');
         setUserAvatar(res.data.profilePhotoUrl || null);
+        const alreadyPrompted = localStorage.getItem('push_prompted') === '1';
+        registerPushNotifications(!alreadyPrompted).then((ok) => {
+          if (ok || (typeof Notification !== 'undefined' && Notification.permission !== 'default')) {
+            localStorage.setItem('push_prompted', '1');
+          }
+        });
       } catch (err) {
         console.error('Failed to fetch user:', err);
       }

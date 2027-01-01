@@ -11,6 +11,7 @@ import { ConfigProvider } from 'antd';
 
 function App() {
   const [showSplash, setShowSplash] = useState(true);
+  const [mistDone, setMistDone] = useState(false);
   return (
     <ConfigProvider
       theme={{
@@ -98,16 +99,27 @@ function App() {
         {showSplash && <SplashScreen onFinish={() => setShowSplash(false)} />}
       </AnimatePresence>
       <BrowserRouter>
-        <FadeContent
-          effect="mist"
-          trigger="mount"
-          duration={1.4}
-          delay={2.9}
-          ease="power2.out"
-          style={{ minHeight: '100%' }}
+        <div
+          style={{
+            minHeight: '100%',
+            background: mistDone
+              ? 'transparent'
+              : 'radial-gradient(circle at 50% 45%, rgba(0, 123, 255, 0.22), rgba(0, 198, 255, 0.08) 65%, transparent 100%)',
+            transition: 'background 0.45s ease',
+          }}
         >
-          <AppRoutes />
-        </FadeContent>
+          <FadeContent
+            effect="mist"
+            trigger="mount"
+            duration={0.9}
+            delay={0.9}
+            ease="power2.out"
+            onComplete={() => setMistDone(true)}
+            style={{ minHeight: '100%' }}
+          >
+            <AppRoutes />
+          </FadeContent>
+        </div>
       </BrowserRouter>
     </ConfigProvider>
   );

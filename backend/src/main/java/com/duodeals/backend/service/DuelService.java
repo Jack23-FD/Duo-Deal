@@ -1,5 +1,6 @@
 package com.duodeals.backend.service;
 
+import com.duodeals.backend.config.WebSocketNotificationHandler;
 import com.duodeals.backend.dto.CreateDuelRequest;
 import com.duodeals.backend.dto.DuelResponse;
 import com.duodeals.backend.dto.DuoProgressResponse;
@@ -29,6 +30,19 @@ public class DuelService {
     private final NotificationRepository notificationRepository;
     private final AuthService authService;
     private final EmailService emailService;
+    private final PushNotificationService pushNotificationService;
+    private final WebSocketNotificationHandler webSocketNotificationHandler;
+
+    private void notifyUser(User recipient, String title, String message, String url) {
+        Notification notification = Notification.builder()
+                .user(recipient)
+                .message(message)
+                .isRead(false)
+                .build();
+        notificationRepository.save(notification);
+        webSocketNotificationHandler.sendToUser(recipient.getId(), title, message, url);
+        pushNotificationService.sendPushToUser(recipient, title, message, url);
+    }
 
     @Transactional
     public DuelResponse createDuel(CreateDuelRequest request) {
@@ -88,13 +102,13 @@ public class DuelService {
         }
         duelTaskRepository.saveAll(tasks);
 
-        // 4. Create Notification for Opponent
-        Notification notification = Notification.builder()
-                .user(opponent)
-                .message("⚔️ " + challenger.getUsername() + " challenged you to a habit battle! Check your email to respond.")
-                .isRead(false)
-                .build();
-        notificationRepository.save(notification);
+        // 4. Create Notification + Web Push for Opponent
+        notifyUser(
+                opponent,
+                "New Duel Challenge!",
+                challenger.getUsername() + " challenged you to a habit battle! Check your email to respond.",
+                "/challenges"
+        );
 
         // 5. Send Email Invitation
         emailService.sendDuelInvitation(opponent.getEmail(), duel, tasks);
@@ -115,12 +129,12 @@ public class DuelService {
         duelRepository.save(duel);
 
         // Notify challenger
-        Notification notification = Notification.builder()
-                .user(duel.getChallenger())
-                .message("🎉 " + duel.getOpponent().getUsername() + " accepted your duel challenge! Let the battle begin!")
-                .isRead(false)
-                .build();
-        notificationRepository.save(notification);
+        notifyUser(
+                duel.getChallenger(),
+                "Challenge Accepted!",
+                duel.getOpponent().getUsername() + " accepted your duel challenge! Let the battle begin!",
+                "/challenges"
+        );
     }
 
     @Transactional
@@ -136,12 +150,12 @@ public class DuelService {
         duelRepository.save(duel);
 
         // Notify challenger
-        Notification notification = Notification.builder()
-                .user(duel.getChallenger())
-                .message("❌ " + duel.getOpponent().getUsername() + " declined your duel challenge.")
-                .isRead(false)
-                .build();
-        notificationRepository.save(notification);
+        notifyUser(
+                duel.getChallenger(),
+                "Challenge Declined",
+                duel.getOpponent().getUsername() + " declined your duel challenge.",
+                "/challenges"
+        );
     }
 
     @Transactional(readOnly = true)
@@ -216,14 +230,14 @@ public class DuelService {
                     user.setLastStreakDate(today);
                 }
                 
-                // Save motivation notification for opponent
+                // Save motivation notification + Web Push for opponent
                 User opponent = duel.getChallenger().getId().equals(user.getId()) ? duel.getOpponent() : duel.getChallenger();
-                Notification motivNotification = Notification.builder()
-                        .user(opponent)
-                        .message("⚔️ " + user.getUsername() + " completed \"" + task.getTaskName() + "\" in your habit battle! Keep pushing! 💪")
-                        .isRead(false)
-                        .build();
-                notificationRepository.save(motivNotification);
+                notifyUser(
+                        opponent,
+                        "Teammate Completed a Task!",
+                        user.getUsername() + " completed \"" + task.getTaskName() + "\" in your habit battle! Keep pushing!",
+                        "/activity"
+                );
             }
             
             // Deduct XP on unchecking, add XP on checking
@@ -248,14 +262,14 @@ public class DuelService {
             user.setTotalXp(user.getTotalXp() + 20); // Award 20 XP on checking
             duelTaskCompletionRepository.save(completion);
 
-            // Save motivation notification for opponent
+            // Save motivation notification + Web Push for opponent
             User opponent = duel.getChallenger().getId().equals(user.getId()) ? duel.getOpponent() : duel.getChallenger();
-            Notification motivNotification = Notification.builder()
-                    .user(opponent)
-                    .message("⚔️ " + user.getUsername() + " completed \"" + task.getTaskName() + "\" in your habit battle! Keep pushing! 💪")
-                    .isRead(false)
-                    .build();
-            notificationRepository.save(motivNotification);
+            notifyUser(
+                    opponent,
+                    "Teammate Completed a Task!",
+                    user.getUsername() + " completed \"" + task.getTaskName() + "\" in your habit battle! Keep pushing!",
+                    "/activity"
+            );
         }
     }
 

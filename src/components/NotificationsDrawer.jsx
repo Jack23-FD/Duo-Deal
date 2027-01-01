@@ -41,7 +41,7 @@ const NotificationsDrawer = ({ open, onClose, onRefreshCount }) => {
   const handleMarkAllRead = async () => {
     try {
       await api.post('/notifications/mark-read');
-      message.success('All notifications marked as read! 🔔');
+      message.success('All notifications marked as read!');
       fetchNotifications();
     } catch (err) {
       console.error('Failed to mark notifications as read:', err);
