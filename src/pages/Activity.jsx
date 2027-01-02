@@ -57,7 +57,7 @@ const DuoTaskRow = memo(({ title, completed, onToggle }) => (
       borderRadius: 16,
       padding: '14px 16px',
       marginBottom: 10,
-      cursor: 'pointer',
+      cursor: onToggle ? 'pointer' : 'default',
       boxShadow: '0 2px 12px rgba(0,0,0,0.04)',
       transition: 'all 0.2s',
     }}
@@ -89,7 +89,8 @@ const Activity = () => {
   const [newTitle, setNewTitle] = useState('');
   const [newTime, setNewTime] = useState('');
   const [adding, setAdding] = useState(false);
-  const [saved, setSaved] = useState({});
+  const [confirmDuoTask, setConfirmDuoTask] = useState(null);
+  const [confirmingDuo, setConfirmingDuo] = useState(false);
 
   const dateKey = selectedDate.format('YYYY-MM-DD');
 
@@ -199,17 +200,15 @@ const Activity = () => {
     try {
       const res = await api.patch(`/solo-tasks/${taskId}/complete`);
       setSoloTasks(prev => prev.map(t => t.id === taskId ? { ...t, isCompleted: res.data.isCompleted } : t));
-      setSaved(prev => ({ ...prev, [dateKey]: false }));
     } catch (err) {
       console.error('Failed to toggle solo task:', err);
     }
-  }, [dateKey]);
+  }, []);
 
   const deleteSoloTask = useCallback(async (taskId) => {
     try {
       await api.delete(`/solo-tasks/${taskId}`);
       setSoloTasks(prev => prev.filter(t => t.id !== taskId));
-      setSaved(prev => ({ ...prev, [dateKey]: false }));
       window.dispatchEvent(new Event('activity_saved'));
     } catch (err) {
       console.error('Failed to delete solo task:', err);
@@ -257,7 +256,6 @@ const Activity = () => {
       setNewTitle('');
       setNewTime('');
       setAdding(false);
-      setSaved(prev => ({ ...prev, [dateKey]: false }));
       window.dispatchEvent(new Event('activity_saved'));
     } catch (err) {
       console.error('Failed to add solo task:', err);
@@ -281,14 +279,6 @@ const Activity = () => {
         [duelId]: duelProgress
       };
     });
-  };
-
-  const handleSave = () => {
-    setSaved(prev => ({ ...prev, [dateKey]: true }));
-    message.success({ content: 'Activity saved! Redirecting to Home...', duration: 1.5 });
-    setTimeout(() => {
-      navigate('/');
-    }, 1200);
   };
 
   const dateLabel = isToday
@@ -415,7 +405,7 @@ const Activity = () => {
                 padding: '22px 16px 14px 16px',
                 marginBottom: 10,
                 boxShadow: '0 2px 12px rgba(0,0,0,0.04)',
-                cursor: 'pointer',
+                cursor: onToggle ? 'pointer' : 'default',
               }}
               onClick={() => toggleSoloTask(task.id)}
             >
@@ -474,7 +464,7 @@ const Activity = () => {
                       display: 'inline-flex',
                       alignItems: 'center',
                       justifyContent: 'center',
-                      cursor: 'pointer',
+                      cursor: onToggle ? 'pointer' : 'default',
                     }}
                   >
                     <MoreHorizontal size={18} color="var(--text-gray)" />
@@ -588,22 +578,11 @@ const Activity = () => {
                           key={`user_${idx}`}
                           title={taskName + (taskTime ? ` (${taskTime})` : '')}
                           completed={isCompleted}
-                          onToggle={async () => {
-                             const currentlyCompleted = isCompleted;
-                             const newCompletedState = !currentlyCompleted;
-                             
-                             toggleLocalDuoProgress(duel.id, task.id, newCompletedState);
-                             
-                             try {
-                               await api.patch(`/duels/tasks/${task.id}/complete`, null, { params: { date: dateKey } });
-                               setSaved(prev => ({ ...prev, [dateKey]: false }));
-                               window.dispatchEvent(new Event('activity_saved'));
-                             } catch (err) {
-                               console.error('Failed to toggle duel task:', err);
-                               message.error('Failed to toggle task');
-                               toggleLocalDuoProgress(duel.id, task.id, currentlyCompleted);
-                             }
-                           }}
+                          onToggle={isCompleted ? undefined : () => setConfirmDuoTask({
+                            duelId: duel.id,
+                            taskId: task.id,
+                            taskName,
+                          })}
                         />
                       );
                     })}
@@ -628,40 +607,40 @@ const Activity = () => {
           </div>
         )}
       </div>
-
-      {/* ── Save Activity Button ── */}
-      <div>
-        <button
-          onClick={handleSave}
-          disabled={saved[dateKey]}
-            style={{
-              width: '100%',
-              padding: '16px',
-              border: 'none',
-              borderRadius: 20,
-              background: saved[dateKey]
-                ? 'linear-gradient(135deg, #52c41a, #73d13d)'
-                : 'var(--gradient-orange)',
-              color: '#fff',
-              fontSize: 16,
-              fontWeight: 700,
-              cursor: saved[dateKey] ? 'default' : 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: 10,
-              boxShadow: saved[dateKey]
-                ? '0 8px 24px rgba(82,196,26,0.35)'
-                : 'var(--neu-shadow-orange)',
-              transition: 'all 0.1s ease',
-              fontFamily: 'inherit'
-            }}
-        >
-          {saved[dateKey] ? 'Activity Saved!' : 'Save Activity'}
-        </button>
-      </div>
       </>
       )}
+
+      {/* Duo Deal Task Completion Confirmation Modal */}
+      <Modal
+        title="Confirm Task Completion"
+        open={Boolean(confirmDuoTask)}
+        centered
+        confirmLoading={confirmingDuo}
+        okText="Yes, Complete"
+        cancelText="Cancel"
+        okButtonProps={{ style: { background: 'var(--gradient-orange)', border: 'none' } }}
+        onCancel={() => !confirmingDuo && setConfirmDuoTask(null)}
+        onOk={async () => {
+          if (!confirmDuoTask) return;
+          setConfirmingDuo(true);
+          toggleLocalDuoProgress(confirmDuoTask.duelId, confirmDuoTask.taskId, true);
+          try {
+            await api.patch(`/duels/tasks/${confirmDuoTask.taskId}/complete`, null, { params: { date: dateKey } });
+            window.dispatchEvent(new Event('activity_saved'));
+            setConfirmDuoTask(null);
+          } catch (err) {
+            console.error('Failed to complete duel task:', err);
+            message.error('Failed to complete task');
+            toggleLocalDuoProgress(confirmDuoTask.duelId, confirmDuoTask.taskId, false);
+          } finally {
+            setConfirmingDuo(false);
+          }
+        }}
+      >
+        <p style={{ margin: 0, fontSize: 'var(--font-size-description)', color: 'var(--text-dark)' }}>
+          Are you sure you completed <strong>"{confirmDuoTask?.taskName}"</strong>? Once confirmed, it cannot be undone today.
+        </p>
+      </Modal>
 
       {/* Edit Habit Modal */}
       <Modal

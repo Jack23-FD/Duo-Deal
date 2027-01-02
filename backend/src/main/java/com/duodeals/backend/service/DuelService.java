@@ -221,29 +221,27 @@ public class DuelService {
 
         if (completionOpt.isPresent()) {
             DuelTaskCompletion completion = completionOpt.get();
-            completion.setIsCompleted(!completion.getIsCompleted());
+            if (Boolean.TRUE.equals(completion.getIsCompleted())) {
+                throw new BadRequestException("This task is already completed and locked for today.");
+            }
+            completion.setIsCompleted(true);
             
-            if (completion.getIsCompleted()) {
-                LocalDate today = LocalDate.now();
-                if (user.getLastStreakDate() == null || !today.equals(user.getLastStreakDate())) {
-                    user.setStreakDays(user.getStreakDays() + 1);
-                    user.setLastStreakDate(today);
-                }
-                
-                // Save motivation notification + Web Push for opponent
-                User opponent = duel.getChallenger().getId().equals(user.getId()) ? duel.getOpponent() : duel.getChallenger();
-                notifyUser(
-                        opponent,
-                        "Teammate Completed a Task!",
-                        user.getUsername() + " completed \"" + task.getTaskName() + "\" in your habit battle! Keep pushing!",
-                        "/activity"
-                );
+            LocalDate today = LocalDate.now();
+            if (user.getLastStreakDate() == null || !today.equals(user.getLastStreakDate())) {
+                user.setStreakDays(user.getStreakDays() + 1);
+                user.setLastStreakDate(today);
             }
             
-            // Deduct XP on unchecking, add XP on checking
-            int xpReward = completion.getIsCompleted() ? 20 : -20;
-            user.setTotalXp(Math.max(0, user.getTotalXp() + xpReward));
+            // Save motivation notification + Web Push for opponent
+            User opponent = duel.getChallenger().getId().equals(user.getId()) ? duel.getOpponent() : duel.getChallenger();
+            notifyUser(
+                    opponent,
+                    "Teammate Completed a Task!",
+                    user.getUsername() + " completed \"" + task.getTaskName() + "\" in your habit battle! Keep pushing!",
+                    "/activity"
+            );
             
+            user.setTotalXp(user.getTotalXp() + 20);
             duelTaskCompletionRepository.save(completion);
         } else {
             DuelTaskCompletion completion = DuelTaskCompletion.builder()

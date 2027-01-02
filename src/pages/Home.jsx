@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import api from '../utils/api';
-import { Typography, Avatar, Badge, Space, message } from 'antd';
+import { Typography, Avatar, Badge, Space, Modal, message } from 'antd';
 import { Flame, Target, Bell, Search, TrendingUp, MoreHorizontal, Swords } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
@@ -262,6 +262,8 @@ const Home = () => {
 
   const [activeDuels, setActiveDuels] = useState([]);
   const [duoProgressMap, setDuoProgressMap] = useState({});
+  const [confirmDuoTask, setConfirmDuoTask] = useState(null);
+  const [confirmingDuo, setConfirmingDuo] = useState(false);
 
   const fetchActiveDuels = useCallback(async () => {
     try {
@@ -549,6 +551,35 @@ const Home = () => {
         )}
       </motion.section>
 
+      <Modal
+        title="Confirm Task Completion"
+        open={Boolean(confirmDuoTask)}
+        centered
+        confirmLoading={confirmingDuo}
+        okText="Yes, Complete"
+        cancelText="Cancel"
+        okButtonProps={{ style: { background: 'var(--gradient-orange)', border: 'none' } }}
+        onCancel={() => !confirmingDuo && setConfirmDuoTask(null)}
+        onOk={async () => {
+          if (!confirmDuoTask) return;
+          setConfirmingDuo(true);
+          try {
+            await api.patch(`/duels/tasks/${confirmDuoTask.taskId}/complete`, null, { params: { date: todayStr } });
+            await fetchActiveDuels();
+            window.dispatchEvent(new Event('activity_saved'));
+            setConfirmDuoTask(null);
+          } catch {
+            message.error('Failed to complete duel task');
+          } finally {
+            setConfirmingDuo(false);
+          }
+        }}
+      >
+        <Text style={{ fontSize: 'var(--font-size-description)' }}>
+          Are you sure you completed <strong>"{confirmDuoTask?.taskName}"</strong>? Once confirmed, it cannot be undone today.
+        </Text>
+      </Modal>
+
       {/* Today's Tasks (View-Only habits) */}
       <motion.section variants={itemVariants}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
@@ -649,15 +680,10 @@ const Home = () => {
                           title={taskName}
                           time={taskTime || 'Anytime'}
                           completed={isCompleted}
-                          onToggle={async () => {
-                            try {
-                              await api.patch(`/duels/tasks/${task.id}/complete`, null, { params: { date: todayStr } });
-                              await fetchActiveDuels();
-                              window.dispatchEvent(new Event('activity_saved'));
-                            } catch {
-                              message.error('Failed to toggle duel task');
-                            }
-                          }}
+                          onToggle={isCompleted ? undefined : () => setConfirmDuoTask({
+                            taskId: task.id,
+                            taskName,
+                          })}
                         />
                       );
                     })}
@@ -668,6 +694,35 @@ const Home = () => {
           )}
         </div>
       </motion.section>
+
+      <Modal
+        title="Confirm Task Completion"
+        open={Boolean(confirmDuoTask)}
+        centered
+        confirmLoading={confirmingDuo}
+        okText="Yes, Complete"
+        cancelText="Cancel"
+        okButtonProps={{ style: { background: 'var(--gradient-orange)', border: 'none' } }}
+        onCancel={() => !confirmingDuo && setConfirmDuoTask(null)}
+        onOk={async () => {
+          if (!confirmDuoTask) return;
+          setConfirmingDuo(true);
+          try {
+            await api.patch(`/duels/tasks/${confirmDuoTask.taskId}/complete`, null, { params: { date: todayStr } });
+            await fetchActiveDuels();
+            window.dispatchEvent(new Event('activity_saved'));
+            setConfirmDuoTask(null);
+          } catch {
+            message.error('Failed to complete duel task');
+          } finally {
+            setConfirmingDuo(false);
+          }
+        }}
+      >
+        <Text style={{ fontSize: 'var(--font-size-description)' }}>
+          Are you sure you completed <strong>"{confirmDuoTask?.taskName}"</strong>? Once confirmed, it cannot be undone today.
+        </Text>
+      </Modal>
 
       <style dangerouslySetInnerHTML={{ __html: `
         .icon-button {
