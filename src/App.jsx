@@ -6,8 +6,11 @@ import AppRoutes from './routes';
 import CursorGrid from './components/CursorGrid';
 import SplashScreen from './components/SplashScreen';
 import FadeContent from './components/FadeContent';
+import './utils/pwaInstall';
 import './styles/global.css';
-import { ConfigProvider } from 'antd';
+import { ConfigProvider, message } from 'antd';
+
+message.config({ maxCount: 1, duration: 2.5 });
 
 function App() {
   const [showSplash, setShowSplash] = useState(true);

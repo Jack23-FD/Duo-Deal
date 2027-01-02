@@ -1,12 +1,13 @@
 import { useState, useEffect, useRef } from 'react';
 import { Typography, Avatar, Card, Button, List, Switch, Space, Divider, Modal, Form, Input, message } from 'antd';
-import { User, Settings, Bell, Shield, LogOut, ChevronRight, Award, Lock, Trash2, Camera, Eye, EyeOff, Flame, Swords, CheckCircle2 } from 'lucide-react';
+import { User, Settings, Bell, Shield, LogOut, ChevronRight, Award, Lock, Trash2, Camera, Eye, EyeOff, Flame, Swords, CheckCircle2, Download } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import api from '../utils/api';
 import PageSkeleton from '../components/PageSkeleton';
 import PhotoCropModal from '../components/PhotoCropModal';
 import { resolveAvatarUrl } from '../utils/avatar';
 import { registerPushNotifications, unregisterPushNotifications } from '../utils/pushNotifications';
+import { isAppInstalled, triggerPwaInstall, isIosDevice } from '../utils/pwaInstall';
 
 const { Title, Text } = Typography;
 
@@ -28,6 +29,7 @@ const Profile = () => {
   const [changePasswordOpen, setChangePasswordOpen] = useState(false);
   const [achievementsOpen, setAchievementsOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [installOpen, setInstallOpen] = useState(false);
   const [logoutOpen, setLogoutOpen] = useState(false);
   const [deleteAccountOpen, setDeleteAccountOpen] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -194,6 +196,22 @@ const Profile = () => {
       label: 'Settings',
       onClick: () => setSettingsOpen(true)
     },
+    ...(!isAppInstalled()
+      ? [
+          {
+            icon: <Download size={20} />,
+            label: 'Install App',
+            onClick: async () => {
+              const res = await triggerPwaInstall();
+              if (res === 'manual') {
+                setInstallOpen(true);
+              } else if (res === 'accepted') {
+                message.success('Duo Deals installed!');
+              }
+            },
+          },
+        ]
+      : []),
   ];
 
   if (loading) {
@@ -581,6 +599,41 @@ const Profile = () => {
         okButtonProps={{ danger: true }}
       >
         <Text style={{ fontSize: 'var(--font-size-description)' }}>Are you sure? This action is permanent and cannot be undone.</Text>
+      </Modal>
+
+      {/* Install App Guide Modal (for iOS / browsers without auto-prompt) */}
+      <Modal
+        title="Install Duo Deals"
+        open={installOpen}
+        centered
+        onCancel={() => setInstallOpen(false)}
+        footer={[
+          <Button key="ok" type="primary" onClick={() => setInstallOpen(false)} style={{ borderRadius: 10 }}>
+            Got it
+          </Button>,
+        ]}
+      >
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          {isIosDevice() ? (
+            <>
+              <Text style={{ fontSize: 'var(--font-size-description)' }}>
+                1. Tap the <strong>Share</strong> button at the bottom of Safari.
+              </Text>
+              <Text style={{ fontSize: 'var(--font-size-description)' }}>
+                2. Tap <strong>Add to Home Screen</strong>, then tap <strong>Add</strong>.
+              </Text>
+            </>
+          ) : (
+            <>
+              <Text style={{ fontSize: 'var(--font-size-description)' }}>
+                1. Open your browser menu (<strong>⋮</strong> at the top right).
+              </Text>
+              <Text style={{ fontSize: 'var(--font-size-description)' }}>
+                2. Tap <strong>Install app</strong> or <strong>Add to Home screen</strong>.
+              </Text>
+            </>
+          )}
+        </div>
       </Modal>
 
     </div>

@@ -31,6 +31,9 @@ api.interceptors.response.use(
     return response;
   },
   (error) => {
+    if (error.config?.skipErrorToast) {
+      return Promise.reject(error);
+    }
     if (error.response) {
       const status = error.response.status;
       const data = error.response.data;

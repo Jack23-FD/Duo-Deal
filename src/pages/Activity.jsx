@@ -90,7 +90,6 @@ const Activity = () => {
   const [newTime, setNewTime] = useState('');
   const [adding, setAdding] = useState(false);
   const [saved, setSaved] = useState({});
-  const [messageApi, contextHolder] = message.useMessage();
 
   const dateKey = selectedDate.format('YYYY-MM-DD');
 
@@ -219,7 +218,7 @@ const Activity = () => {
 
   const handleSaveEditTask = async () => {
     if (!taskToEdit || !editTitle.trim()) {
-      messageApi.warning('Please enter a habit title.');
+      message.warning('Please enter a habit title.');
       return;
     }
     setEditSaving(true);
@@ -232,10 +231,10 @@ const Activity = () => {
       setSoloTasks(prev => prev.map(t => t.id === taskToEdit.id ? res.data : t));
       setTaskToEdit(null);
       window.dispatchEvent(new Event('activity_saved'));
-      messageApi.success('Habit updated!');
+      message.success('Habit updated!');
     } catch (err) {
       console.error('Failed to update solo task:', err);
-      messageApi.error(err.response?.data?.message || 'Failed to update habit');
+      message.error(err.response?.data?.message || 'Failed to update habit');
     } finally {
       setEditSaving(false);
     }
@@ -243,7 +242,7 @@ const Activity = () => {
 
   const addSoloTask = async () => {
     if (isPastDate) {
-      messageApi.warning('Cannot assign tasks for past dates.');
+      message.warning('Cannot assign tasks for past dates.');
       return;
     }
     if (!newTitle.trim()) return;
@@ -286,7 +285,7 @@ const Activity = () => {
 
   const handleSave = () => {
     setSaved(prev => ({ ...prev, [dateKey]: true }));
-    messageApi.success({ content: 'Activity saved! Redirecting to Home...', duration: 1.5 });
+    message.success({ content: 'Activity saved! Redirecting to Home...', duration: 1.5 });
     setTimeout(() => {
       navigate('/');
     }, 1200);
@@ -300,7 +299,6 @@ const Activity = () => {
 
   return (
     <div className="page-container" style={{ background: 'var(--bg-gray)', minHeight: '100%' }}>
-      {contextHolder}
 
       {/* ── Date Navigator ── */}
       <div style={{
@@ -711,7 +709,7 @@ const Activity = () => {
           if (taskToDelete) {
             await deleteSoloTask(taskToDelete.id);
             setTaskToDelete(null);
-            messageApi.success('Habit deleted!');
+            message.success('Habit deleted!');
           }
         }}
         okText="Delete"

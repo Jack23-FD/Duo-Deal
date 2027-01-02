@@ -32,7 +32,7 @@ export const registerPushNotifications = async (requestPermission = false) => {
 
     let subscription = await registration.pushManager.getSubscription();
     if (!subscription) {
-      const res = await api.get('/push/public-key');
+      const res = await api.get('/push/public-key', { skipErrorToast: true });
       const publicKey = res.data?.publicKey;
       if (!publicKey) return false;
 
@@ -46,7 +46,7 @@ export const registerPushNotifications = async (requestPermission = false) => {
     await api.post('/push/subscribe', {
       endpoint: subJson.endpoint,
       keys: subJson.keys,
-    });
+    }, { skipErrorToast: true });
     return true;
   } catch (err) {
     console.warn('Web Push registration skipped:', err?.message || err);
@@ -63,7 +63,7 @@ export const unregisterPushNotifications = async () => {
     if (subscription) {
       const endpoint = subscription.endpoint;
       await subscription.unsubscribe();
-      await api.delete('/push/unsubscribe', { data: { endpoint } });
+      await api.delete('/push/unsubscribe', { data: { endpoint }, skipErrorToast: true });
     }
     return true;
   } catch (err) {
