@@ -89,9 +89,9 @@ const Profile = () => {
   const handleEditProfile = async () => {
     try {
       const values = await editForm.validateFields();
-      const nextPhoto = photoPreview ?? values.profilePhotoUrl;
+      const nextPhoto = photoPreview ?? values.profilePhotoUrl ?? '';
       await api.put('/users/me', { username: values.username, bio: values.bio, profilePhotoUrl: nextPhoto });
-      if (nextPhoto) setUserAvatar(nextPhoto);
+      setUserAvatar(nextPhoto || null);
       setUserName(values.username);
       setUserBio(values.bio);
       try {
@@ -320,13 +320,46 @@ const Profile = () => {
       <Modal
         title="Edit Profile"
         open={editProfileOpen}
-        onOk={handleEditProfile}
         onCancel={() => {
           setEditProfileOpen(false);
           setPhotoPreview(userAvatar);
         }}
-        okText="Save"
-        okButtonProps={{ style: { background: 'var(--primary-orange)', border: 'none' } }}
+        footer={
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
+            <div>
+              {photoPreview && !photoPreview.includes('api.dicebear.com') && (
+                <Button
+                  danger
+                  icon={<Trash2 size={14} />}
+                  onClick={() => {
+                    setPhotoPreview('');
+                    editForm.setFieldsValue({ profilePhotoUrl: '' });
+                  }}
+                  style={{ borderRadius: 8, border: '1px solid #ef4444', fontWeight: 600 }}
+                >
+                  Remove Photo
+                </Button>
+              )}
+            </div>
+            <Space>
+              <Button
+                onClick={() => {
+                  setEditProfileOpen(false);
+                  setPhotoPreview(userAvatar);
+                }}
+              >
+                Cancel
+              </Button>
+              <Button
+                type="primary"
+                onClick={handleEditProfile}
+                style={{ background: 'var(--primary-orange)', border: 'none' }}
+              >
+                Save
+              </Button>
+            </Space>
+          </div>
+        }
       >
         <Form form={editForm} layout="vertical" style={{ marginTop: 16 }}>
           <Form.Item name="profilePhotoUrl" hidden>
@@ -353,11 +386,11 @@ const Profile = () => {
                   modalFileInputRef.current?.click();
                 }
               }}
-              style={{ position: 'relative', cursor: 'pointer', display: 'inline-block' }}
+              style={{ position: 'relative', cursor: 'pointer', display: 'inline-block', outline: 'none' }}
             >
               <Avatar
                 size={96}
-                src={resolveAvatarUrl(photoPreview || userAvatar)}
+                src={resolveAvatarUrl(photoPreview)}
                 style={{ border: '3px solid #fff', boxShadow: 'var(--neu-shadow-sm)' }}
               />
               <span

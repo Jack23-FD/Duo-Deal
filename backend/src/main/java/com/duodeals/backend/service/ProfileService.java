@@ -60,8 +60,10 @@ public class ProfileService {
             user.setBio(request.getBio());
         }
 
-        if (request.getProfilePhotoUrl() != null && !request.getProfilePhotoUrl().isBlank()) {
-            user.setProfilePhotoUrl(request.getProfilePhotoUrl());
+        if (request.getProfilePhotoUrl() != null) {
+            user.setProfilePhotoUrl(
+                    request.getProfilePhotoUrl().isBlank() ? null : request.getProfilePhotoUrl()
+            );
         }
 
         return userRepository.save(user);
