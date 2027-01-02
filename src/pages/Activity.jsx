@@ -115,14 +115,11 @@ const Activity = () => {
   const [editSaving, setEditSaving] = useState(false);
 
   const fetchSoloTasks = useCallback(async () => {
-    setLoading(true);
     try {
       const res = await api.get(`/solo-tasks`, { params: { date: dateKey } });
       setSoloTasks(res.data);
     } catch (err) {
       console.error('Failed to load solo tasks:', err);
-    } finally {
-      setLoading(false);
     }
   }, [dateKey]);
 
@@ -136,24 +133,31 @@ const Activity = () => {
         const targetStr = selectedDate.format('YYYY-MM-DD');
         return targetStr >= startStr && targetStr <= endStr;
       });
-      setActiveDuels(activeForDate);
 
-      const progressPromises = activeForDate.map(d => api.get(`/duels/${d.id}/progress`));
-      const progressResponses = await Promise.all(progressPromises);
+      const progressResponses = await Promise.all(
+        activeForDate.map(d => api.get(`/duels/${d.id}/progress`))
+      );
       const newProgressMap = {};
       progressResponses.forEach((pRes, idx) => {
-        const d = activeForDate[idx];
-        newProgressMap[d.id] = pRes.data;
+        newProgressMap[activeForDate[idx].id] = pRes.data;
       });
+
       setDuoProgressMap(newProgressMap);
+      setActiveDuels(activeForDate);
     } catch (err) {
       console.error('Failed to load active duels and progress:', err);
     }
   }, [selectedDate]);
 
   useEffect(() => {
-    fetchSoloTasks();
-    fetchActiveDuelsAndProgress();
+    let active = true;
+    const loadAll = async () => {
+      setLoading(true);
+      await Promise.all([fetchSoloTasks(), fetchActiveDuelsAndProgress()]);
+      if (active) setLoading(false);
+    };
+    loadAll();
+    return () => { active = false; };
   }, [fetchSoloTasks, fetchActiveDuelsAndProgress]);
 
   useEffect(() => {
